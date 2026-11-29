@@ -3,7 +3,7 @@ import "server-only";
 import { CategoryType } from "../generated/prisma/enums";
 import {
   getMonthDateRange,
-  getEasternDateKey,
+  getLocalDateKey,
   addCalendarDays,
   classifyBillDueDate,
   getRecentActivityDateRange,
@@ -112,7 +112,7 @@ export async function getUpcomingBills(
     throw new Error("Window must be between 1 and 90 days");
   }
 
-  const asOfDate = getEasternDateKey(new Date());
+  const asOfDate = getLocalDateKey(new Date());
 
   const bills = await db.bill.findMany({
     where: {
@@ -139,7 +139,7 @@ export async function getUpcomingBills(
   let upcomingTotal = new Prisma.Decimal(0);
 
   for (const bill of bills) {
-    const dueDate = getEasternDateKey(bill.dueDate);
+    const dueDate = getLocalDateKey(bill.dueDate);
 
     const status = classifyBillDueDate(dueDate, asOfDate, windowDays);
 
@@ -168,7 +168,7 @@ export async function getUpcomingBills(
 
   return {
     asOfDate,
-    timezone: "America/New_York",
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     windowDays,
     overdue,
     upcoming,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   addCalendarDays,
   classifyBillDueDate,
-  getEasternDateKey,
+  getLocalDateKey,
 } from "../lib/ai/date-utils";
 
 const asOfDate = "2026-11-21";
@@ -56,12 +56,20 @@ assert.equal(addCalendarDays(asOfDate, windowDays), "2027-01-05");
 console.log("PASS: 45-day calendar boundary");
 passed++;
 
-assert.equal(getEasternDateKey(new Date("2026-11-21T02:00:00Z")), "2026-11-20");
-console.log("PASS: UTC timestamp converts to Eastern date");
+const serverTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const expectedEarlyDate =
+  serverTimezone === "America/New_York" ? "2026-11-20" : "2026-11-21";
+
+assert.equal(
+  getLocalDateKey(new Date("2026-11-21T02:00:00Z")),
+  expectedEarlyDate,
+);
+console.log("PASS: UTC timestamp converts to server-local date");
 passed++;
 
-assert.equal(getEasternDateKey(new Date("2026-11-21T17:00:00Z")), "2026-11-21");
-console.log("PASS: Eastern daytime conversion");
+assert.equal(getLocalDateKey(new Date("2026-11-21T17:00:00Z")), "2026-11-21");
+console.log("PASS: Daytime timestamp converts to server-local date");
 passed++;
 
 console.log(`\n${passed}/${cases.length + 3} tests passed`);

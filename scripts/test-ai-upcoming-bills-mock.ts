@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { Prisma } from "../lib/generated/prisma/client";
-import { classifyBillDueDate, getEasternDateKey } from "../lib/ai/date-utils";
+import { classifyBillDueDate, getLocalDateKey } from "../lib/ai/date-utils";
 
 type MockBill = {
   name: string;
@@ -32,7 +32,7 @@ function summarizeMockBills(bills: MockBill[]) {
   let upcomingTotal = new Prisma.Decimal(0);
 
   for (const bill of activeBills) {
-    const dueDate = getEasternDateKey(bill.dueDate);
+    const dueDate = getLocalDateKey(bill.dueDate);
 
     const status = classifyBillDueDate(dueDate, asOfDate, windowDays);
 

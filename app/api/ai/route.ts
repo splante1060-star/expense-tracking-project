@@ -8,6 +8,7 @@ import {
   getBudgetStatus,
   getRecentAccountActivity,
 } from "@/lib/ai/financial-tools";
+import { getLocalDateKey } from "@/lib/ai/date-utils";
 import {
   PocketUserNotFoundError,
   resolvePocketUserId,
@@ -142,8 +143,8 @@ export async function POST(request: Request) {
 
 
       DATE HANDLING:
-      Interpret "this month" using the current month in America/New_York.
-      Use the current date supplied in these instructions.
+      Interpret "this month" using the server's local calendar date
+      provided in these instructions.
       For upcoming bills, use a 45-day window when no period is specified.
       For recent activity, default to 30 days and 10 transactions.
       If a requested period is unclear and cannot be reasonably interpreted,
@@ -163,16 +164,13 @@ export async function POST(request: Request) {
       explaining the financial results.
       `;
 
-    const currentEasternDate = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/New_York",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
+    const serverTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const currentLocalDate = getLocalDateKey(new Date());
 
     const contextualInstructions =
       instructions +
-      ` Current date in America/New_York: ${currentEasternDate}.`;
+      ` Current date in the server's local timezone ` +
+      `(${serverTimezone}): ${currentLocalDate}.`;
 
     const response = await client.responses.create({
       model: "gpt-4.1-mini",
