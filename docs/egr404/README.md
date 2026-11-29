@@ -44,14 +44,15 @@ The primary goals of Pocket AI are to:
 
 ---
 
-## Current Progress — November 24, 2026
+## Current Progress — November 29, 2026
 
 - Week 1 established the local OpenAI connection and refined Pocket AI's instructions. Week 2 added the authenticated Next.js integration, the `/ai` interface, and bounded multi-turn conversation.
 - Week 3 added authenticated, read-only monthly category spending. Week 4 added upcoming bills, current-month budget status, and recent completed transactions.
 - The API supports up to three approved tool calls from one model response. Pocket resolves user identity on the server, validates tool arguments, and returns the calculated values for OpenAI to explain.
 - Week 4 recorded 4/4 local financial accuracy checks, a successful combined spending-and-budget retest, a signed-out HTTP 401, and 4/4 user-isolation checks with two authenticated accounts.
 - Conversation state is lost on refresh. The frontend sends the latest 10 messages and the backend accepts 1–10 messages with at most 1,000 characters each. OpenAI requests use `store: false`, which does not guarantee zero retention.
-- Production timezone verification and production cross-account verification remain open. While You Were Away remains planned.
+- Week 5 designed the welcome-back experience and added an on-demand While You Were Away summary to chat. Seven local scenarios passed after two grounding corrections. The automatic modal remains planned.
+- Production timezone and cross-account verification remain open.
 - See [architecture.md](architecture.md), [evaluation.md](evaluation.md), and [results.md](results.md) for the implementation, evidence, Git checkpoints, and limitations.
 
 ## Planned Architecture
@@ -102,7 +103,9 @@ Pocket/
 │
 ├── lib/
 │   └── ai/                    # Implemented financial tools and validation
-│       └── financial-tools.ts
+│       ├── financial-tools.ts
+│       ├── summary-tools.ts
+│       └── summary-utils.ts
 │
 ├── scripts/
 │   ├── test_openai.py                  # Connection and prompt refinement test
@@ -110,7 +113,9 @@ Pocket/
 │   ├── test-ai-tool-validation.ts      # Runtime tool-argument validation tests
 │   ├── test-ai-user-isolation.ts       # Mock identity-resolution tests
 │   ├── test-ai-database-failure.ts     # Standalone database-failure simulation
-│   └── test-ai-api-failure.ts          # Simplified OpenAI-handler failure simulation
+│   ├── test-ai-api-failure.ts          # Simplified OpenAI-handler failure simulation
+│   ├── test-ai-summary-totals.ts       # Summary aggregation assertions
+│   └── test-ai-summary-integration.ts  # Database-backed checks for an empty test account
 │
 ├── docs/
 │   └── egr404/
@@ -122,34 +127,29 @@ Pocket/
 └── README.md                  # Main Pocket documentation
 ```
 
-The AI page, API route, chat component, connection script, and EGR404 documentation exist. Provider integration and instructions live in `app/api/ai/route.ts`. `lib/ai/` now contains date utilities, the spending function, tool definition, argument validator, and identity resolver; `scripts/` contains local validation and simulation scripts.
+The AI page, API route, chat component, connection script, and EGR404 documentation exist. Provider integration and instructions live in `app/api/ai/route.ts`. `lib/ai/` now contains date utilities, financial retrieval and summary functions, tool definitions, argument validators, and the identity resolver; `scripts/` contains local validation and simulation scripts.
 
 ---
 
-## Planned Features
+## Current and Planned Features
 
 ### Pocket AI Assistant
 
-Signed-in users can ask about their own Pocket records through four controlled tools:
+Signed-in users can ask about their own Pocket records through five controlled tools:
 
 - `get_monthly_category_spending` returns completed expense totals and counts for a month.
 - `get_upcoming_bills` separates active overdue bills from upcoming bills.
 - `get_budget_status` reports current-month limits, spending, and remaining amounts for configured budgets.
 - `get_recent_account_activity` returns a bounded, newest-first list of completed transactions.
+- `get_while_you_were_away_summary` combines seven-day activity totals and a five-transaction preview with bill and budget status.
 
 Account balances and account-name filters are outside the current tool scope.
 
 ### While You Were Away
 
-A planned feature is a **While You Were Away** summary.
+Signed-in users can ask “What happened while I was away?” in Pocket AI chat. Pocket reports completed transactions dated within the past seven server-local calendar days, including today, plus overdue and upcoming bills and current-month status for configured budgets. Pocket AI explains those results using the figures returned by Pocket.
 
-When a user returns to Pocket after a period of inactivity, Pocket AI could summarize meaningful financial activity that occurred while the user was away.
-
-For example:
-
-> While you were away, two automatic bill payments were recorded, your upcoming car insurance payment is due soon, and one overdue payment still needs confirmation.
-
-The underlying events and financial values will come from Pocket. Generative AI will be responsible for turning those events into a concise, understandable summary.
+The reporting window uses transaction dates regardless of when the user last signed in or when a transaction was entered. The automatic welcome-back modal designed in Week 5 remains planned.
 
 ---
 
@@ -256,8 +256,8 @@ These resources will serve as implementation references rather than fixed archit
 ### Phase 3 — Intelligent Summaries (Weeks 5–6)
 
 - Expand supported financial questions.
-- Develop the While You Were Away feature.
-- Improve multi-turn interaction and response grounding.
+- Completed Week 5: welcome-back design, read-only seven-day summary backend, and grounded chat integration with local testing.
+- Remaining: automatic welcome-back modal and further evaluation.
 
 ### Phase 4 — Evaluation
 

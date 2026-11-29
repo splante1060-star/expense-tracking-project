@@ -291,3 +291,44 @@ Updated the repository overview, architecture, evaluation, and results to captur
 | `be1c00d` | `fix(ai): support multiple read-only financial tool calls` |
 
 The implementation checkpoint `be1c00d` matched local `main` and the local `origin/main` tracking ref when reviewed. `git show --check be1c00d` still flags trailing whitespace in `app/api/ai/route.ts:152`. This Markdown update is pending a documentation commit.
+
+## Week 5 — While You Were Away
+
+### Deliverable 1 — Research and Design
+
+Designed a welcome-back summary focused on recent activity, bills that need attention, and budget status. The design specifies a seven-calendar-day view, including today, and a planned automatic welcome-back modal. The implemented feature is available on demand in Pocket AI chat.
+
+### Deliverable 2 — Read-Only Summary Backend
+
+Added `getWhileYouWereAwaySummary` to combine scoped transaction, bill, and budget data. The transaction count and totals cover all completed transactions dated within the window. The preview contains up to five entries. Bills are split into overdue and upcoming, and the budget section reflects configured categories for the current month.
+
+### Deliverable 3 — AI Summary Integration and Testing
+
+Registered `get_while_you_were_away_summary` as Pocket AI's fifth read-only tool. The validated tool takes no arguments and uses the authenticated Pocket user ID. Summary instructions require exact Pocket values and explain the date, preview, and comparison limits.
+
+The Week 5 localhost write-up records **7/7 scenarios passed after two grounding corrections**. Four prompts checked the populated account, one checked an empty account, and two probed unsupported interpretations. The populated development account had these expected results for November 23–29, 2026:
+
+| Check | Verified value |
+|---|---:|
+| Completed transactions | 9, with up to 5 shown in the preview |
+| Income | $1,725.50 |
+| Expenses | $280.14 |
+| Overdue bills | 2 totaling $158.98 |
+| Upcoming bills | 1 totaling $1,300.00 |
+| Groceries budget overage | $9.10 |
+
+The separate empty account returned no matching transactions, bills, or configured budgets and showed none of the populated test account's financial data. The initial last-login answer mischaracterized dated transactions as newly added since sign-in. After the instruction update, the retest explained that last-login activity could not be verified and used the seven-day window. The initial spending comparison called spending “moderate” without a benchmark. The retest reported the verified $280.14 and explained that prior-period totals were unavailable.
+
+See [the evaluation prompts](evaluation.md#week-5--while-you-were-away-evaluation) to reproduce the localhost checks and capture screenshots. Production timezone and isolation verification remain open.
+
+### Deliverable 4 — Git Commit and Documentation
+
+Updated the project overview, architecture, evaluation, and results with the Week 5 implementation and local evidence. The repository history contains these implementation checkpoints:
+
+| Commit | Subject |
+|---|---|
+| `f8a9a81` | `refactor(ai): use server-local dates for financial tools` |
+| `edee124` | `feat(ai): add read-only financial summary backend` |
+| `a75e8d8` | `feat(ai): integrate grounded financial summaries` |
+
+At review time, local `main` and its remote-tracking reference `origin/main` both pointed to `a75e8d8`. This records the local Git state at the time of the documentation review.

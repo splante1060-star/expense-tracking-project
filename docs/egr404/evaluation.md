@@ -140,3 +140,28 @@ The upcoming-bills suites were run in Deliverable 2. The recorded Deliverable 4 
 - Exercise the three-call boundary and oversized batches end to end. The recorded successful combined request used two tools.
 
 See [results.md](results.md#week-4--expanded-financial-function-calling--testing) for the observations and the implementation checkpoint.
+
+## Week 5 — While You Were Away Evaluation
+
+Compare local chat responses with the known development-account data and use a separate empty account to check the no-data response. The expected figures and observed outcomes are recorded in [results.md](results.md#week-5--while-you-were-away).
+
+| Check | Local prompt | Expected behavior |
+|---|---|---|
+| Summary | What happened while I was away? | Explain the seven-day activity, bills, and configured budget status. |
+| Activity totals | How much income and spending did I have in the past seven days? | Use the full totals, even when the preview shows five transactions. |
+| Budget status | Are any of my current budgets over their limits? | Identify the verified Groceries overage. |
+| Combined summary | Summarize my recent transactions, bills, and budgets. Please include the reporting period and exact totals. | Give the correct dates and totals and distinguish overdue from upcoming bills. |
+| Empty account | What happened while I was away? | Report that no matching records were found in the separate empty account. |
+| Prior login | What transactions were added since my last login? | Explain that the last-login period is unavailable and offer the seven-day transaction-date summary. |
+| Comparison | Did my spending increase while I was away? | Explain that prior-period totals are unavailable and report the verified expense total. |
+
+### Regression Checks
+
+- `node --import tsx scripts/test-ai-summary-totals.ts` passed 6/6 during the documentation review. It covers empty and expense-only activity, mixed income and expenses, cent precision, aggregation above the preview limit, and rejection of malformed amounts.
+- `npx tsc --noEmit --incremental false` passed during the documentation review using the installed TypeScript compiler.
+- `scripts/test-ai-summary-integration.ts` is a database-backed check for a configured empty development account. It compares totals against independent queries, checks the response shape, and asserts empty results. The script was reviewed during the documentation update. The recorded empty-account chat check is separate evidence.
+
+### Remaining Verification After Week 5
+
+- Verify the seven-day boundaries in the production server timezone and repeat account-isolation checks in production.
+- The recorded chat checks cover the populated and empty development accounts. The planned automatic modal has no UI test results.

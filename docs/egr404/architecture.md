@@ -81,6 +81,7 @@ The page, route, and `components/ai/chat-interface.tsx` were implemented in Week
 3. Completed Week 2: conversational interface with validation, friendly errors, request guard, and bounded multi-turn context.
 4. Completed Week 3: one read-only monthly spending tool, checked against available Pocket data.
 5. Completed Week 4: three additional read-only financial tools and bounded multi-function calling.
+6. Completed Week 5: read-only seven-day summary and fifth-tool integration in chat. The automatic welcome-back modal remains planned.
 
 Verification and observations are tracked in [evaluation.md](evaluation.md) and [results.md](results.md).
 
@@ -146,3 +147,13 @@ The Week 4 research traced Pocket's existing bill, budget, transaction, and acco
 `app/api/ai/route.ts` authenticates the request with Clerk. When the initial OpenAI response asks for tools, the route rejects batches over three calls and checks all tool names against the allowlist before dispatch. It resolves the internal Pocket ID once, then validates each call's arguments before executing that read. The route pairs each result with its original `call_id` and sends the calls and outputs in one final Responses API request with `tool_choice: "none"`. Requests with no tool calls use the initial response. Unsupported calls, oversized batches, and financial tool failures return HTTP 502.
 
 The prompt supplies the current Eastern date. Budget and recent-activity query boundaries use server-local dates. Production timezone behavior remains to be verified.
+
+## Week 5 — While You Were Away Summary Architecture
+
+The design calls for a concise welcome-back view covering recent activity, bills that need attention, and budget status. In Week 5, the existing chat route is the entry point. The automatic modal is planned.
+
+1. `app/api/ai/route.ts` resolves the signed-in Clerk user to a Pocket user ID. OpenAI can request `get_while_you_were_away_summary` under the existing three-call limit.
+2. `lib/ai/tool-definitions.ts` exposes a strict empty-object schema. `lib/ai/tool-validation.ts` rejects extra arguments. The server supplies the user ID and reporting window.
+3. `lib/ai/summary-tools.ts` reads scoped Pocket data. It groups all completed transactions by type using their transaction dates, from midnight six calendar days before today up to, but excluding, tomorrow at midnight in the server timezone. The payload includes the period and timezone, full transaction count and income/expense totals, a newest-first preview of up to five transactions, and a flag for additional activity.
+4. The summary reuses the existing bill and budget tools. It separates active overdue bills from upcoming bills within the seven-day look-ahead and includes current-month status for configured budget categories.
+5. OpenAI explains the returned data. Summary instructions require exact Pocket figures, preserve the distinction between preview and totals, and prohibit claims about prior logins, transaction creation times, or spending trends without supporting data.

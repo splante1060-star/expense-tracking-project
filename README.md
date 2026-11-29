@@ -61,13 +61,13 @@ Pocket is also being used as the foundation for a project in **EGR404: Building 
 
 Pocket existed prior to the EGR404 project. The course project will introduce a new generative AI layer that allows users to interact with their own structured Pocket financial data using natural language.
 
-Planned capabilities include:
+Current and planned capabilities include:
 
 - Asking questions about personal spending and financial activity
 - Retrieving relevant Pocket data through AI tool/function calling
 - Generating explanations grounded in actual Pocket data
 - Summarizing important financial activity
-- A **While You Were Away** summary of recent activity and items requiring attention
+- An on-demand **While You Were Away** summary in chat, with an automatic welcome-back modal planned
 - Evaluating response accuracy and reducing hallucinated financial information
 
 The EGR404-specific implementation, documentation, evaluation, and results are being maintained separately within the Pocket repository.
@@ -87,3 +87,7 @@ Pocket AI now answers monthly spending questions using one authenticated, read-o
 ### Week 4 milestone — November 24, 2026
 
 Pocket AI now answers questions about monthly spending, upcoming and overdue bills, current-month budgets, and recent transactions. It can combine up to three approved read-only tool calls in one answer. The Week 4 materials record four financial accuracy checks, a successful combined spending-and-budget retest, and four user-isolation checks across two authenticated accounts. See the [Week 4 results](docs/egr404/results.md#week-4--expanded-financial-function-calling--testing) for scope, limitations, and Git checkpoints.
+
+### Week 5 milestone — November 29, 2026
+
+Pocket AI can now summarize seven calendar days of completed transactions, upcoming and overdue bills, and current-month budget status in chat. Pocket calculates the figures through its fifth read-only financial tool. The activity window includes today and is based on transaction dates. The automatic welcome-back modal remains planned. See the [Week 5 results](docs/egr404/results.md#week-5--while-you-were-away) for the local checks, limitations, and Git checkpoints.
