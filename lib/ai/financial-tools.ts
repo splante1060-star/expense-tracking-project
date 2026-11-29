@@ -101,6 +101,7 @@ export type UpcomingBillsOutput = {
 export async function getUpcomingBills(
   input: UpcomingBillsInput,
   pocketUserId: string,
+  now = new Date(),
 ): Promise<UpcomingBillsOutput> {
   if (!pocketUserId.trim()) {
     throw new Error("Pocket user ID is required");
@@ -112,7 +113,7 @@ export async function getUpcomingBills(
     throw new Error("Window must be between 1 and 90 days");
   }
 
-  const asOfDate = getLocalDateKey(new Date());
+  const asOfDate = getLocalDateKey(now);
 
   const bills = await db.bill.findMany({
     where: {
@@ -205,6 +206,7 @@ export type BudgetStatusOutput = {
 export async function getBudgetStatus(
   input: BudgetStatusInput,
   pocketUserId: string,
+  now = new Date(),
 ): Promise<BudgetStatusOutput> {
   if (!pocketUserId.trim()) {
     throw new Error("Pocket user ID is required");
@@ -220,7 +222,6 @@ export async function getBudgetStatus(
     throw new Error("Income cannot be used as a spending budget");
   }
 
-  const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -334,6 +335,7 @@ export type RecentAccountActivityOutput = {
 export async function getRecentAccountActivity(
   input: RecentAccountActivityInput,
   pocketUserId: string,
+  now = new Date(),
 ): Promise<RecentAccountActivityOutput> {
   if (!pocketUserId.trim()) {
     throw new Error("Pocket user ID is required");
@@ -377,7 +379,7 @@ export async function getRecentAccountActivity(
     }
   }
 
-  const { startDate, endDateExclusive } = getRecentActivityDateRange(days);
+  const { startDate, endDateExclusive } = getRecentActivityDateRange(days, now);
 
   const transactions = await db.transaction.findMany({
     where: {
