@@ -6,11 +6,11 @@ import {
   CalendarDays,
   ChartPie,
   ChevronDown,
-  LockKeyhole,
   ReceiptText,
   Sparkles,
   Wallet,
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 
 type Message = {
   id: string;
@@ -263,13 +263,48 @@ export default function ChatInterface() {
                 className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[80%] rounded-xl px-4 py-3 text-sm whitespace-pre-wrap ${
+                  className={`max-w-[80%] rounded-xl px-4 py-3 text-sm ${
                     message.role === "user"
-                      ? "bg-(--pocket-blue) text-white"
+                      ? "bg-(--pocket-blue) text-white whitespace-pre-wrap"
                       : "bg-(--pocket-blue-light) text-(--pocket-blue-dark)"
                   }`}
                 >
-                  {message.content}
+                  {message.role === "assistant" ? (
+                    <ReactMarkdown
+                      components={{
+                        p: ({ children }) => (
+                          <p className="mb-3 last:mb-0">{children}</p>
+                        ),
+                        ul: ({ children }) => (
+                          <ul className="mb-3 list-disc space-y-1 pl-5 last:mb-0">
+                            {children}
+                          </ul>
+                        ),
+                        ol: ({ children }) => (
+                          <ol className="mb-3 list-decimal space-y-1 pl-5 last:mb-0">
+                            {children}
+                          </ol>
+                        ),
+                        strong: ({ children }) => (
+                          <strong className="font-semibold">{children}</strong>
+                        ),
+                        h2: ({ children }) => (
+                          <h2 className="mb-2 mt-3 font-semibold first:mt-0">
+                            {children}
+                          </h2>
+                        ),
+                        h3: ({ children }) => (
+                          <h3 className="mb-2 mt-3 font-semibold first:mt-0">
+                            {children}
+                          </h3>
+                        ),
+                      }}
+                    >
+                      {message.content}
+                    </ReactMarkdown>
+                  ) : (
+                    message.content
+                  )}
                 </div>
               </div>
             ))}

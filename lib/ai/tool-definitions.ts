@@ -136,4 +136,25 @@ export const financialTools: OpenAI.Responses.Tool[] = [
       additionalProperties: false,
     },
   },
+  {
+    type: "function",
+    name: "get_while_you_were_away_summary",
+    description:
+      "Retrieve the authenticated Pocket user's complete seven-day " +
+      "financial snapshot, including completed transaction counts and " +
+      "income/expense totals, a limited recent transaction preview, " +
+      "overdue and upcoming bills, and current monthly budget statuses. " +
+      "Use this when the user requests a financial overview, asks " +
+      "'What happened while I was away?', or wants a combined summary " +
+      "of recent activity, bills, and budgets. " +
+      "The reporting period is fixed at seven calendar days. " +
+      "Do not describe this as activity since the user's last login.",
+    strict: true,
+    parameters: {
+      type: "object",
+      properties: {},
+      required: [],
+      additionalProperties: false,
+    },
+  },
 ];

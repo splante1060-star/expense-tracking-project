@@ -170,3 +170,11 @@ export function parseRecentActivityArguments(
     accountId: null,
   };
 }
+
+export function parseWhileYouWereAwayArguments(
+  rawArguments: string,
+): Record<string, never> {
+  parseToolObject(rawArguments, []);
+
+  return {};
+}
