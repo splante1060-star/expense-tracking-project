@@ -67,7 +67,7 @@ export default function MonthlySpending({
     .segments.join(", ");
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div>
         <h2 className="text-base font-semibold text-slate-900">
           {monthLabel} Spending
@@ -77,7 +77,6 @@ export default function MonthlySpending({
           {formatCurrency(totalSpent)} spent this month
         </p>
       </div>
-
       {spending.length === 0 ? (
         <div className="flex min-h-60 items-center justify-center">
           <p className="text-sm text-slate-500">
@@ -85,28 +84,27 @@ export default function MonthlySpending({
           </p>
         </div>
       ) : (
-        <div>
-          <div className="mt-6 flex flex-col gap-8 md:flex-row md:items-center">
+        <div className="flex flex-1 flex-col">
+          <div className="mt-6 flex flex-1 flex-col justify-center gap-8 md:flex-row md:items-center">
             {/* DONUT */}
             <div className="flex shrink-0 justify-center md:w-1/2">
               <div
-                className="relative flex h-44 w-44 items-center justify-center rounded-full"
+                className="relative flex h-56 w-56 items-center justify-center rounded-full"
                 style={{
                   background: `conic-gradient(${donutGradient})`,
                 }}
               >
-                <div className="flex h-28 w-28 flex-col items-center justify-center rounded-full bg-white">
-                  <span className="text-xs font-medium text-slate-500">
+                <div className="flex h-36 w-36 flex-col items-center justify-center rounded-full bg-white">
+                  <span className="text-sm font-medium text-slate-500">
                     Total
                   </span>
 
-                  <span className="mt-1 text-xl font-bold text-slate-900">
+                  <span className="mt-1 text-2xl font-bold text-slate-900">
                     {formatCurrency(totalSpent)}
                   </span>
                 </div>
               </div>
             </div>
-
             {/* CATEGORY LEGEND */}
             <div className="min-w-0 flex-1 space-y-3">
               {spending.slice(0, 5).map((item) => {
@@ -147,7 +145,7 @@ export default function MonthlySpending({
             </div>
           </div>
 
-          <div className="mt-5 border-t border-slate-100 pt-4">
+          <div className="mt-auto border-t border-slate-100 pt-4">
             <Link
               href="/transactions"
               className="text-sm font-medium text-(--pocket-purple) transition-opacity hover:opacity-70"
