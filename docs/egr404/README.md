@@ -44,42 +44,22 @@ The primary goals of Pocket AI are to:
 
 ---
 
-## Current Progress — November 29, 2026
+## Current Progress — December 2, 2026
 
-- Week 1 established the local OpenAI connection and refined Pocket AI's instructions. Week 2 added the authenticated Next.js integration, the `/ai` interface, and bounded multi-turn conversation.
-- Week 3 added authenticated, read-only monthly category spending. Week 4 added upcoming bills, current-month budget status, and recent completed transactions.
-- The API supports up to three approved tool calls from one model response. Pocket resolves user identity on the server, validates tool arguments, and returns the calculated values for OpenAI to explain.
-- Week 4 recorded 4/4 local financial accuracy checks, a successful combined spending-and-budget retest, a signed-out HTTP 401, and 4/4 user-isolation checks with two authenticated accounts.
-- Conversation state is lost on refresh. The frontend sends the latest 10 messages and the backend accepts 1–10 messages with at most 1,000 characters each. OpenAI requests use `store: false`, which does not guarantee zero retention.
-- Week 5 designed the welcome-back experience and added an on-demand While You Were Away summary to chat. Seven local scenarios passed after two grounding corrections. The automatic modal remains planned.
-- Production timezone and cross-account verification remain open.
-- See [architecture.md](architecture.md), [evaluation.md](evaluation.md), and [results.md](results.md) for the implementation, evidence, Git checkpoints, and limitations.
+- Weeks 1–2 established the OpenAI connection, refined instructions, and added the authenticated Next.js chat with bounded multi-turn context.
+- Weeks 3–4 added four authenticated, read-only financial tools. Week 4 recorded four local financial-accuracy checks, four two-account isolation checks, a signed-out HTTP 401, and a successful combined spending-and-budget retest.
+- Week 5 designed the welcome-back experience and added the fifth tool, an on-demand seven-day summary. Seven local scenarios passed after two grounding corrections.
+- Week 6 introduced the four-tab dashboard summary, session-aware opening and reopening, contextual chat starters, and persistent conversation history with a clear control and access-triggered retention. The final documentation records all five deliverables in the [Week 6 results](results.md#week-6--dashboard-summary-and-pocket-ai-refinement).
+- Production timezone behavior and full production cross-account verification remain open.
 
-## Planned Architecture
+## Architecture
 
-Pocket AI will build on Pocket's existing application and database rather than creating a separate application.
-
-A planned interaction may look like:
+Clerk authenticates the user and Pocket resolves the internal user ID on the server. The dashboard summary reads directly from the scoped Prisma summary helper. In chat, OpenAI can request up to three allowlisted tools per request. Pocket validates tool arguments, runs the user-scoped reads, and sends structured results back to OpenAI for explanation. See [architecture.md](architecture.md) for the routes and storage details.
 
 ```text
-User Question
-     ↓
-Pocket AI
-     ↓
-Determine what information is needed
-     ↓
-Pocket Tools / Functions
-     ↓
-Transactions • Bills • Accounts • Budgets • Notifications
-     ↓
-Structured Pocket Data
-     ↓
-Generative AI
-     ↓
-Grounded Natural-Language Response
+Dashboard → Clerk → Pocket summary helper → Scoped Prisma reads → Four-tab snapshot
+Chat → Clerk → OpenAI tool requests → Scoped Prisma reads → Grounded explanation
 ```
-
-The exact architecture may evolve as concepts and tools are introduced throughout EGR404.
 
 ---
 
@@ -87,23 +67,27 @@ The exact architecture may evolve as concepts and tools are introduced throughou
 
 The EGR404 project will remain inside the existing Pocket repository because the AI functionality depends directly on Pocket's application and financial data.
 
-Current and planned AI paths are:
+Key AI paths include:
 
 ```text
 Pocket/
 │
 ├── app/
 │   ├── (main)/
-│   │   └── ai/page.tsx        # Existing Pocket AI interface at /ai
+│   │   └── ai/page.tsx        # Pocket AI interface at /ai
 │   └── api/
-│       └── ai/route.ts        # Existing authenticated AI endpoint
+│       └── ai/
+│           ├── route.ts       # Authenticated chat and history
+│           └── summary/route.ts # Authenticated dashboard snapshot
 │
 ├── components/
-│   └── ai/                    # Existing chat-interface.tsx
+│   └── ai/                    # Chat, summary launcher, modal, and tabs
 │
 ├── lib/
 │   └── ai/                    # Implemented financial tools and validation
 │       ├── financial-tools.ts
+│       ├── instructions.ts
+│       ├── website-guidance.ts
 │       ├── summary-tools.ts
 │       └── summary-utils.ts
 │
@@ -127,11 +111,11 @@ Pocket/
 └── README.md                  # Main Pocket documentation
 ```
 
-The AI page, API route, chat component, connection script, and EGR404 documentation exist. Provider integration and instructions live in `app/api/ai/route.ts`. `lib/ai/` now contains date utilities, financial retrieval and summary functions, tool definitions, argument validators, and the identity resolver; `scripts/` contains local validation and simulation scripts.
+Provider calls live in `app/api/ai/route.ts`. The extracted instructions and verified website workflows live alongside the financial tools in `lib/ai/`. Prisma migrations introduce per-user messages and a database-generated sequence.
 
 ---
 
-## Current and Planned Features
+## Current Features
 
 ### Pocket AI Assistant
 
@@ -149,7 +133,11 @@ Account balances and account-name filters are outside the current tool scope.
 
 Signed-in users can ask “What happened while I was away?” in Pocket AI chat. Pocket reports completed transactions dated within the past seven server-local calendar days, including today, plus overdue and upcoming bills and current-month status for configured budgets. Pocket AI explains those results using the figures returned by Pocket.
 
-The reporting window uses transaction dates regardless of when the user last signed in or when a transaction was entered. The automatic welcome-back modal designed in Week 5 remains planned.
+The reporting window uses transaction dates regardless of when the user last signed in or when a transaction was entered. The Dashboard modal also presents the snapshot in four tabs: **Overview**, **Activity**, **Bills**, and **Budgets**. The browser attempts to open it on the first Dashboard visit for a Clerk session. Users can dismiss it or reopen it with **View Summary**. **Ask Pocket AI** opens chat, where the selected tab determines the suggested questions when there is no saved history.
+
+### Conversation History
+
+Successful user/assistant exchanges are saved in PostgreSQL via Prisma. Chat restores up to 100 messages in database sequence order. Up to 10 recent messages go to the model with a new question. **Clear chat** deletes saved messages for the signed-in user after confirmation. History loading prunes messages older than seven days for that user. The retention cutoff uses the server's local clock, and cleanup depends on a history request. OpenAI requests use `store: false`; Pocket's history controls apply to Pocket's own message table.
 
 ---
 
@@ -205,7 +193,7 @@ Pocket currently uses:
 - Inngest
 - Vercel
 
-The EGR404 portion of the project is expected to use the **OpenAI API** along with concepts introduced throughout the course, potentially including:
+The EGR404 project uses the **OpenAI Responses API** and applies concepts introduced throughout the course:
 
 - Prompt engineering
 - Structured model responses
@@ -257,19 +245,19 @@ These resources will serve as implementation references rather than fixed archit
 
 - Expand supported financial questions.
 - Completed Week 5: welcome-back design, read-only seven-day summary backend, and grounded chat integration with local testing.
-- Remaining: automatic welcome-back modal and further evaluation.
+- Completed Week 6: four-tab dashboard modal, session-aware opening and reopening, and contextual handoff to Pocket AI.
 
 ### Phase 4 — Evaluation
 
 - Create a controlled evaluation dataset.
 - Test financial accuracy and groundedness.
 - Identify hallucinations and failure cases.
-- Refine prompts, tools, and application behavior.
+- Refine prompts, tools, and application behavior. See the [Week 6 evaluation](evaluation.md#week-6--end-to-end-evaluation).
 
 ### Phase 5 — Final Project
 
-- Document the final architecture.
-- Record evaluation results.
+- Documented the Week 6 architecture and updated both READMEs for Deliverable 5.
+- Recorded the Week 6 test evidence and implementation checkpoints.
 - Complete the project report.
 - Prepare the final EGR404 demonstration and presentation.
 

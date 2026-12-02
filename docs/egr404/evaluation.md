@@ -165,3 +165,18 @@ Compare local chat responses with the known development-account data and use a s
 
 - Verify the seven-day boundaries in the production server timezone and repeat account-isolation checks in production.
 - The recorded chat checks cover the populated and empty development accounts. The planned automatic modal has no UI test results.
+
+## Week 6 — End-to-End Evaluation
+
+The Week 6 manual record combines chat screenshots with a separate screenshot of the empty dashboard summary for User B.
+
+| Area | Evidence and scope |
+| --- | --- |
+| Financial grounding | Before-and-after examples captured refinements to bill reasoning and user-provided amounts. Review answers against Pocket's returned totals and check that a hypothetical balance stays separate from verified data. |
+| Website guidance | Manual examples cover navigation and capabilities. Cross-check instructions with the relevant forms and menus, including **Mark as Paid**, **Paid from**, and **Confirm Payment** on Bills and the fixed date in Edit Transaction. |
+| Empty account | User B's screenshot shows the summary empty state. Week 4 separately recorded local two-account tool-isolation checks. |
+| History and chat UI | The test record includes a history error and recovery, restored messages, and chat layout changes. The project testing conversation also records confirmation and clearing. |
+| Dashboard opening and contextual handoff | Source review confirmed the session marker, manual reopening, tab parameter validation, empty-chat suggestions, and ordinary send flow. |
+| Ordering and retention | Source and migration review confirmed database sequence ordering and a user-scoped age cutoff on history reads. These checks establish when cleanup runs and which records it targets. |
+
+Full production cross-account verification, production timezone behavior, and an elapsed seven-day retention run remain outside the recorded Week 6 evidence. Earlier regression commands are listed above.

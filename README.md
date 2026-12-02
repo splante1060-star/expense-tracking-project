@@ -25,7 +25,7 @@ Additional features and improvements continue to be added as Pocket develops.
 
 ## Tech Stack
 
-Pocket is build using a modern full-stack TypeScript architecture.
+Pocket is built using a modern full-stack TypeScript architecture.
 
 - **Next.js**
 - **React**
@@ -34,6 +34,7 @@ Pocket is build using a modern full-stack TypeScript architecture.
 - **Prisma**
 - **PostgreSQL / Supabase**
 - **Clerk** for authentication
+- **OpenAI Responses API** for Pocket AI
 - **Inngest** for scheduled and background processing
 - **Vercel** for deployment
 
@@ -59,35 +60,18 @@ Pocket has continued to evolve beyond the tutorial concepts with its own applica
 
 Pocket is also being used as the foundation for a project in **EGR404: Building Tools with Generative AI**.
 
-Pocket existed prior to the EGR404 project. The course project will introduce a new generative AI layer that allows users to interact with their own structured Pocket financial data using natural language.
+Pocket existed prior to EGR404. The course project added Pocket AI, a signed-in assistant that explains the user's own Pocket records. Pocket calculates the figures in the backend. The OpenAI Responses API uses five approved, read-only tools for monthly category spending, upcoming and overdue bills, current-month budgets, recent completed transactions, and the While You Were Away summary.
 
-Current and planned capabilities include:
+On the first Dashboard visit in a new Clerk session in the same browser, **While You Were Away** opens after the snapshot loads. Dismiss it with the close button or Escape and reopen it with **View Summary**. Its **Overview**, **Activity**, **Bills**, and **Budgets** tabs cover completed transactions dated within seven calendar days including today, overdue and upcoming bills, and current-month configured budgets. The reporting window is based on transaction dates. **Ask Pocket AI** opens chat with questions for the selected tab when the chat is empty. Selecting a question fills the composer for review before sending.
 
-- Asking questions about personal spending and financial activity
-- Retrieving relevant Pocket data through AI tool/function calling
-- Generating explanations grounded in actual Pocket data
-- Summarizing important financial activity
-- An on-demand **While You Were Away** summary in chat, with an automatic welcome-back modal planned
-- Evaluating response accuracy and reducing hallucinated financial information
+Clerk authenticates each request. The server maps the Clerk identity to Pocket's internal user ID and scopes Prisma queries to that user. Pocket AI can explain verified website steps, such as marking a bill paid in Pocket. Users make financial changes on the website. Live balances, savings-goal details, and account-specific transaction filters are outside the assistant's tool scope.
 
-The EGR404-specific implementation, documentation, evaluation, and results are being maintained separately within the Pocket repository.
+Pocket saves successful chat exchanges and restores up to 100 messages in sequence order. **Clear chat** asks for confirmation and deletes the signed-in user's saved chat. Loading chat history deletes that user's saved messages older than seven days. Cleanup runs on access, so older messages can remain in the database until history is loaded. The model receives up to 10 recent messages for context.
 
-See [`docs/egr404/README.md`](docs/egr404/README.md) for the EGR404 project documentation.
+See the [EGR404 project documentation](docs/egr404/README.md) for the implementation, evaluation, and limitations.
 
 ## Project Status
 
 Pocket is currently under active development.
 
 Features, architecture, and documentation will continue to evolve as the application grows.
-
-### Week 3 milestone — November 16, 2026
-
-Pocket AI now answers monthly spending questions using one authenticated, read-only function. Pocket calculates completed expense totals and counts; OpenAI explains the result. Production observations and local validation/security/failure tests are documented in [EGR404 results](docs/egr404/results.md#week-3--function-calling--financial-data-integration). Full production cross-account isolation and Vercel timezone behavior remain unverified. Week 3 OpenAI usage reported: **15,141 tokens, 28 requests, $0 spent**.
-
-### Week 4 milestone — November 24, 2026
-
-Pocket AI now answers questions about monthly spending, upcoming and overdue bills, current-month budgets, and recent transactions. It can combine up to three approved read-only tool calls in one answer. The Week 4 materials record four financial accuracy checks, a successful combined spending-and-budget retest, and four user-isolation checks across two authenticated accounts. See the [Week 4 results](docs/egr404/results.md#week-4--expanded-financial-function-calling--testing) for scope, limitations, and Git checkpoints.
-
-### Week 5 milestone — November 29, 2026
-
-Pocket AI can now summarize seven calendar days of completed transactions, upcoming and overdue bills, and current-month budget status in chat. Pocket calculates the figures through its fifth read-only financial tool. The activity window includes today and is based on transaction dates. The automatic welcome-back modal remains planned. See the [Week 5 results](docs/egr404/results.md#week-5--while-you-were-away) for the local checks, limitations, and Git checkpoints.

@@ -52,7 +52,7 @@ The prototype explicitly describes its current lack of data access and future ap
 | `components/ai/`         | Chat messages, input, and loading/error states                                 |
 | `lib/ai/`                | Server-only provider integration, instructions, and controlled financial tools |
 
-The page, route, and `components/ai/chat-interface.tsx` were implemented in Week 2. Week 3 adds the financial modules listed below; instructions and provider calls remain in the API route.
+The page, route, and `components/ai/chat-interface.tsx` were implemented in Week 2. The API route handles provider calls. Week 6 moved instructions and manual website guidance into dedicated modules in `lib/ai/`.
 
 ## Financial Request and Data Flow (Implemented Week 3)
 
@@ -81,7 +81,8 @@ The page, route, and `components/ai/chat-interface.tsx` were implemented in Week
 3. Completed Week 2: conversational interface with validation, friendly errors, request guard, and bounded multi-turn context.
 4. Completed Week 3: one read-only monthly spending tool, checked against available Pocket data.
 5. Completed Week 4: three additional read-only financial tools and bounded multi-function calling.
-6. Completed Week 5: read-only seven-day summary and fifth-tool integration in chat. The automatic welcome-back modal remains planned.
+6. Completed Week 5: read-only seven-day summary and fifth-tool integration in chat.
+7. Completed Week 6: dashboard modal and chat handoff, extracted instructions, and persistent conversation history.
 
 Verification and observations are tracked in [evaluation.md](evaluation.md) and [results.md](results.md).
 
@@ -150,10 +151,34 @@ The prompt supplies the current Eastern date. Budget and recent-activity query b
 
 ## Week 5 — While You Were Away Summary Architecture
 
-The design calls for a concise welcome-back view covering recent activity, bills that need attention, and budget status. In Week 5, the existing chat route is the entry point. The automatic modal is planned.
+The design calls for a concise welcome-back view covering recent activity, bills that need attention, and budget status. In Week 5, chat was the entry point. The automatic modal was implemented in Week 6.
 
 1. `app/api/ai/route.ts` resolves the signed-in Clerk user to a Pocket user ID. OpenAI can request `get_while_you_were_away_summary` under the existing three-call limit.
 2. `lib/ai/tool-definitions.ts` exposes a strict empty-object schema. `lib/ai/tool-validation.ts` rejects extra arguments. The server supplies the user ID and reporting window.
 3. `lib/ai/summary-tools.ts` reads scoped Pocket data. It groups all completed transactions by type using their transaction dates, from midnight six calendar days before today up to, but excluding, tomorrow at midnight in the server timezone. The payload includes the period and timezone, full transaction count and income/expense totals, a newest-first preview of up to five transactions, and a flag for additional activity.
 4. The summary reuses the existing bill and budget tools. It separates active overdue bills from upcoming bills within the seven-day look-ahead and includes current-month status for configured budget categories.
 5. OpenAI explains the returned data. Summary instructions require exact Pocket figures, preserve the distinction between preview and totals, and prohibit claims about prior logins, transaction creation times, or spending trends without supporting data.
+
+## Week 6 — Dashboard Summary, Instructions, and History
+
+### Dashboard and chat entry points
+
+`GET /api/ai/summary` checks Clerk authentication and resolves the current Pocket user through `checkUser()`, which can provision a missing user profile. It returns the summary with private, no-store caching headers. The financial queries themselves are read-only and scoped to the resolved Pocket user ID. The Dashboard renders the returned figures directly without an OpenAI request.
+
+The launcher uses browser local storage and an in-memory guard to track the automatic attempt for a Clerk session. The dialog opens on a successful automatic fetch. A manual opening fetches again and can show an error with a retry button. The handoff supplies a tab identifier to the client chat UI, which validates it against its starter-question presets. The visible tabs initialize to Overview when the summary content remounts. The launcher retains its previous selection on a manual reopen within the same mount, so leaving immediately for chat after reopening can reuse the earlier tab until the user selects a tab again.
+
+### Prompt assembly and financial access
+
+[`instructions.ts`](../../lib/ai/instructions.ts) assembles the system prompt with the server-local date and timezone. It specifies tool selection, exact reporting of Pocket-calculated figures, treatment of incomplete previews, clarification of ambiguous follow-ups, and separation of user-supplied hypotheticals from recorded facts. Instructions treat retrieved descriptions as data and restrict unsupported claims about trends, affordability, and payment priority. [`website-guidance.ts`](../../lib/ai/website-guidance.ts) supplies verified manual workflows for budgets, transactions, and bills. Examples include editing a budget from its card menu, using the permitted fields in Edit Transaction (the date is fixed there), and choosing **Paid from** before **Confirm Payment** on Bills.
+
+The route uses a five-tool allowlist and runtime argument validation. The server derives the Pocket user ID from Clerk and passes it separately to Prisma reads. Model arguments cannot select another user. Pocket AI can explain recorded totals or website steps. Financial writes and money movement require the website's own workflows. Live balances, savings goals, and account-specific filtering are outside the tool scope.
+
+### Message persistence, ordering, and retention
+
+| Route | Behavior |
+| --- | --- |
+| `POST /api/ai` | Checks Clerk and resolves the Pocket user before calling OpenAI. Accepts 1–10 messages ending with a user message and applies limits of 1,000 characters per user message and 8,000 per assistant message. After a successful response, saves the latest user message and assistant reply in that order in one Prisma transaction. |
+| `GET /api/ai` | Deletes only the current user's messages whose `createdAt` is strictly older than the server-local timestamp seven calendar days earlier. Fetches up to 100 remaining rows in descending sequence and reverses them for display. |
+| `DELETE /api/ai` | Deletes that user's entire saved transcript. The **Clear chat** control requests confirmation and resets the visible transcript and composer after success. |
+
+Prisma's `AiMessage` model stores one transcript per user. A unique database-generated `BigInt` sequence determines display order, while `createdAt` determines age. The model receives a separate, bounded context of up to 10 recent messages, starting with a user turn. Retention runs on history reads. An inactive user's older rows can therefore remain stored until their next history load or explicit clear, and an already open chat can continue to show messages until it reloads. There is no scheduled purge or seven-day guarantee for backups or provider data. OpenAI requests set `store: false`, which does not establish zero provider retention.

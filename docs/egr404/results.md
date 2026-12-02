@@ -332,3 +332,38 @@ Updated the project overview, architecture, evaluation, and results with the Wee
 | `a75e8d8` | `feat(ai): integrate grounded financial summaries` |
 
 At review time, local `main` and its remote-tracking reference `origin/main` both pointed to `a75e8d8`. This records the local Git state at the time of the documentation review.
+
+## Week 6 — Dashboard Summary and Pocket AI Refinement
+
+### Deliverable 1 — Four-Tab While You Were Away Summary
+
+The Dashboard renders Pocket's calculated snapshot in four tabs. The authenticated summary endpoint and the fifth AI tool reuse the same financial summary helper.
+
+| Tab | What it shows |
+| --- | --- |
+| Overview | Completed transaction count, income and expense totals, bill counts, and budget alerts, with an empty state when there is no matching data. |
+| Activity | Seven calendar days of completed transactions, including today, with full totals and a newest-first preview of up to five records. |
+| Bills | Overdue bills and bills due within the next seven days, shown separately. |
+| Budgets | Current-month status for configured categories, including budgets nearing or exceeding their limits. |
+
+The activity window follows transaction dates in the server timezone. It is independent of sign-in time and record creation time. Implementation checkpoint `cd1c69b`.
+
+### Deliverable 2 — First Dashboard Visit in a Clerk Session
+
+The browser records the Clerk session ID before attempting the automatic fetch. The modal opens after a successful retrieval, and automatic failures leave the Dashboard usable. Close or press Escape to dismiss it. **View Summary** manually fetches and reopens the snapshot, with loading and retry states. The session marker is browser-local. When storage is unavailable, the in-memory guard only covers the current launcher mount. Implementation checkpoint `60dc17c`.
+
+### Deliverable 3 — Contextual Handoff to Pocket AI
+
+**Ask Pocket AI** closes the modal and navigates to `/ai?fromSummary=<tab>`. Chat recognizes four allowed tab values and shows matching starter questions when its history is empty. Selecting a question fills and focuses the composer for manual submission. A restored conversation takes precedence, and the URL carries only the tab identifier. Implementation checkpoint `c811430`.
+
+### Deliverable 4 — End-to-End Testing and Refinement
+
+The Week 6 manual test record includes before-and-after responses for financial grounding and website guidance, a conversation-history error and its retest, history restoration, chat layout changes, and a separate empty-summary screenshot for User B. See the [Week 6 evaluation](evaluation.md#week-6--end-to-end-evaluation) for the evidence scope.
+
+- `099d649` extracted system instructions and verified site workflows, refined how Pocket AI handles hypothetical balances and bill due dates, and improved failed-send recovery. A failed send removes the pending message, restores the input, and shows a retryable error.
+- `152fa9a` saved each successful user/assistant exchange in one Prisma transaction and introduced a database sequence for stable display order, including when messages share a timestamp.
+- `145c180` added confirmed **Clear chat**, seven-day access-triggered pruning, and a compact chat panel with an integrated toolbar and independently scrolling messages.
+
+### Deliverable 5 — Final Documentation
+
+The root README describes the current Pocket AI experience and its boundaries. The [course overview](README.md), [architecture](architecture.md#week-6--dashboard-summary-instructions-and-history), and [evaluation](evaluation.md#week-6--end-to-end-evaluation) record implementation details, manual evidence, and verification limits.
