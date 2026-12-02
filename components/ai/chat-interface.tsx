@@ -98,6 +98,7 @@ type SummaryContext = keyof typeof summaryQuestions;
 export default function ChatInterface() {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [isRestoring, setIsRestoring] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<number | null>(null);
@@ -128,6 +129,52 @@ export default function ChatInterface() {
     }
   }, [selectedTopic, messages.length]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function restoreConversation() {
+      try {
+        const response = await fetch("/api/ai", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error("Could not load conversation");
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data.messages)) {
+          throw new Error("Invalid conversation response");
+        }
+
+        if (!controller.signal.aborted) {
+          setMessages(data.messages);
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        if (process.env.NODE_ENV === "development") {
+          console.warn("Pocket AI history restore failed:", error);
+        }
+
+        setError(
+          "Your previous conversation couldn't be loaded. Please refresh and try again.",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsRestoring(false);
+        }
+      }
+    }
+
+    void restoreConversation();
+
+    return () => controller.abort();
+  }, []);
+
   function selectQuestion(question: string) {
     setInput(question);
     inputRef.current?.focus();
@@ -136,7 +183,7 @@ export default function ChatInterface() {
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (requestInProgress.current) return;
+    if (requestInProgress.current || isRestoring) return;
 
     const text = input.trim();
 
@@ -233,7 +280,11 @@ export default function ChatInterface() {
         aria-relevant="additions text"
         className="h-[min(64vh,34rem)] min-h-64 overflow-y-auto overscroll-contain rounded-xl border border-(--pocket-blue-soft) bg-white p-4"
       >
-        {messages.length === 0 ? (
+        {isRestoring ? (
+          <p className="text-sm text-(--pocket-blue-medium)">
+            Loading your conversation...
+          </p>
+        ) : messages.length === 0 ? (
           summaryContext ? (
             <div className="flex min-h-full flex-col items-center justify-center gap-4 py-6">
               <div className="flex flex-col items-center gap-2 text-center">
@@ -464,7 +515,7 @@ export default function ChatInterface() {
 
         <button
           type="submit"
-          disabled={!input.trim() || isLoading}
+          disabled={!input.trim() || isLoading || isRestoring}
           className="rounded-lg bg-(--pocket-blue) px-5 py-3 text-white disabled:opacity-50"
         >
           Send

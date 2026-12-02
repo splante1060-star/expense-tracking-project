@@ -27,6 +27,7 @@ model User {
   savingsContributions   SavingsContribution[]
   bills                  Bill[]
   notifications          Notification[]
+  aiMessages             AiMessage[]
   createdAt              DateTime               @default(now())
   updatedAt              DateTime               @updatedAt
 
@@ -265,4 +266,22 @@ enum NotificationType {
   INFO
   WARNING
   ACTION_REQUIRED
+}
+
+model AiMessage {
+  id        String        @id @default(uuid())
+  sequence  BigInt        @unique @default(autoincrement())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      AiMessageRole
+  content   String        @db.Text
+  createdAt DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@map("ai_messages")
+}
+
+enum AiMessageRole {
+  USER
+  ASSISTANT
 }

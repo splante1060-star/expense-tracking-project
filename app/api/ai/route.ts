@@ -30,6 +30,54 @@ type ConversationMessage = {
   content: string;
 };
 
+export async function GET() {
+  const { userId } = await auth();
+
+  if (!userId) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const pocketUserId = await resolvePocketUserId(
+      userId,
+      async (clerkUserId) => {
+        const user = await db.user.findUnique({
+          where: { clerkUserId },
+          select: { id: true },
+        });
+
+        return user?.id ?? null;
+      },
+    );
+
+    const recentMessages = await db.aiMessage.findMany({
+      where: { userId: pocketUserId },
+      orderBy: { sequence: "desc" },
+      take: 100,
+      select: {
+        id: true,
+        role: true,
+        content: true,
+      },
+    });
+
+    return Response.json({
+      messages: recentMessages.reverse().map((message) => ({
+        id: message.id,
+        role: message.role === "USER" ? "user" : "assistant",
+        content: message.content,
+      })),
+    });
+  } catch (error) {
+    console.error("Failed to load Pocket AI history:", error);
+
+    return Response.json(
+      { error: "Unable to load conversation" },
+      { status: 500 },
+    );
+  }
+}
+
 export async function POST(request: Request) {
   const { userId } = await auth();
 
@@ -59,7 +107,7 @@ export async function POST(request: Request) {
           (message.role === "user" || message.role === "assistant") &&
           typeof message.content === "string" &&
           message.content.trim().length > 0 &&
-          message.content.length <= 1000,
+          message.content.length <= (message.role === "user" ? 1000 : 8000),
       ) ||
       messages[messages.length - 1].role !== "user"
     ) {
@@ -73,6 +121,18 @@ export async function POST(request: Request) {
       role: message.role,
       content: message.content.trim(),
     }));
+
+    const pocketUserId = await resolvePocketUserId(
+      userId,
+      async (clerkUserId) => {
+        const pocketUser = await db.user.findUnique({
+          where: { clerkUserId },
+          select: { id: true },
+        });
+
+        return pocketUser?.id ?? null;
+      },
+    );
 
     const client = new OpenAI();
 
@@ -125,18 +185,6 @@ export async function POST(request: Request) {
           { status: 502 },
         );
       }
-
-      const pocketUserId = await resolvePocketUserId(
-        userId,
-        async (clerkUserId) => {
-          const pocketUser = await db.user.findUnique({
-            where: { clerkUserId },
-            select: { id: true },
-          });
-
-          return pocketUser?.id ?? null;
-        },
-      );
 
       const functionOutputs: {
         type: "function_call_output";
@@ -216,9 +264,29 @@ export async function POST(request: Request) {
 
     const answer = finalResponse.output_text;
 
-    if (!answer) {
+    if (!answer?.trim()) {
       return Response.json({ error: "No response generated" }, { status: 502 });
     }
+
+    const latestUserMessage = conversation[conversation.length - 1].content;
+
+    await db.$transaction(async (tx) => {
+      await tx.aiMessage.create({
+        data: {
+          userId: pocketUserId,
+          role: "USER",
+          content: latestUserMessage,
+        },
+      });
+
+      await tx.aiMessage.create({
+        data: {
+          userId: pocketUserId,
+          role: "ASSISTANT",
+          content: answer,
+        },
+      });
+    });
 
     return Response.json({ message: answer });
   } catch (error) {
