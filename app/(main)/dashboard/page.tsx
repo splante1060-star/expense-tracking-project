@@ -107,12 +107,11 @@ export default async function DashboardPage({
       <DashboardHeader
         firstName={firstName}
         selectedMonth={selectedMonth}
+        summaryAction={<SummaryLauncher />}
         addTransactionAction={
           <AddTransactionButton accounts={serializedAccounts} />
         }
       />
-
-      <SummaryLauncher />
 
       <SummaryCards
         availableToSpend={summary.availableToSpend}

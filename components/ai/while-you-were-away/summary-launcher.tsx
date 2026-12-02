@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSession } from "@clerk/nextjs";
 import { Sparkles } from "lucide-react";
 
 import type { WhileYouWereAwaySummary } from "@/lib/ai/summary-tools";
@@ -9,18 +10,34 @@ import SummaryContent from "./summary-content";
 
 type LoadingStatus = "idle" | "loading" | "success" | "error";
 
+const SUMMARY_STORAGE_KEY = "pocket:while-away:shown-session";
+
 export default function SummaryLauncher() {
+  const { isLoaded, isSignedIn, session } = useSession();
+
   const [isOpen, setIsOpen] = useState(false);
   const [status, setStatus] = useState<LoadingStatus>("idle");
   const [summary, setSummary] = useState<WhileYouWereAwaySummary | null>(null);
 
-  async function openSummary() {
-    setIsOpen(true);
+  const activeRequest = useRef<AbortController | null>(null);
+  const attemptedSession = useRef<string | null>(null);
+
+  const fetchSummary = useCallback(async (automatic: boolean) => {
+    activeRequest.current?.abort();
+
+    const controller = new AbortController();
+    activeRequest.current = controller;
+
+    if (!automatic) {
+      setIsOpen(true);
+    }
+
     setStatus("loading");
 
     try {
       const response = await fetch("/api/ai/summary", {
         cache: "no-store",
+        signal: controller.signal,
       });
 
       if (!response.ok) {
@@ -29,12 +46,53 @@ export default function SummaryLauncher() {
 
       const data: WhileYouWereAwaySummary = await response.json();
 
+      if (controller.signal.aborted) return;
+
       setSummary(data);
       setStatus("success");
+      setIsOpen(true);
     } catch (error) {
+      if (controller.signal.aborted) return;
+
       console.error("Pocket summary request failed:", error);
       setStatus("error");
+
+      // automatic failures should not interrupt the dashboard
+      if (!automatic) {
+        setIsOpen(true);
+      }
     }
+  }, []);
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !session?.id) return;
+
+    const sessionId = session.id;
+
+    if (attemptedSession.current === sessionId) return;
+    attemptedSession.current = sessionId;
+
+    try {
+      const previousSession = localStorage.getItem(SUMMARY_STORAGE_KEY);
+
+      if (previousSession === sessionId) return;
+
+      // mark before loading to prevent repeated automatic attempts
+      localStorage.setItem(SUMMARY_STORAGE_KEY, sessionId);
+    } catch {
+      // continue safely if browser storage is unavailable.
+    }
+
+    void fetchSummary(true);
+  }, [isLoaded, isSignedIn, session?.id, fetchSummary]);
+
+  function closeSummary() {
+    activeRequest.current?.abort();
+    setIsOpen(false);
+  }
+
+  function openSummary() {
+    void fetchSummary(false);
   }
 
   return (
@@ -43,13 +101,13 @@ export default function SummaryLauncher() {
         type="button"
         onClick={openSummary}
         disabled={status === "loading"}
-        className="inline-flex items-center gap-2 rounded-lg border border-(--pocket-blue-soft) bg-white px-4 py-2 text-sm font-medium text-(--pocket-blue-dark) transition-colors hover:bg-(--pocket-blue-light) disabled:opacity-50"
+        className="group inline-flex h-10 items-center justify-center gap-2 rounded-full bg-(--white) px-4 text-sm font-semibold border border-(--pocket-blue-dark) text-(--pocket-blue-dark) shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-(--pocket-blue-light)"
       >
         <Sparkles size={18} />
-        Preview While You Were Away
+        View Summary
       </button>
 
-      <WhileYouWereAwayModal isOpen={isOpen} onClose={() => setIsOpen(false)}>
+      <WhileYouWereAwayModal isOpen={isOpen} onClose={closeSummary}>
         {status === "loading" && (
           <div role="status" className="space-y-3 py-5">
             <div className="h-5 w-2/3 animate-pulse rounded bg-(--pocket-blue-light)" />

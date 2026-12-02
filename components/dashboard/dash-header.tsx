@@ -8,12 +8,14 @@ type DashboardHeaderProps = {
   firstName: string;
   selectedMonth: Date;
   addTransactionAction: ReactNode;
+  summaryAction: ReactNode;
 };
 
 export default function DashboardHeader({
   firstName,
   selectedMonth,
   addTransactionAction,
+  summaryAction,
 }: DashboardHeaderProps) {
   const router = useRouter();
 
@@ -53,6 +55,7 @@ export default function DashboardHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
+        {summaryAction}
         {addTransactionAction}
 
         <div className="flex h-9 items-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-sm">
