@@ -150,8 +150,14 @@ export default function ChatInterface() {
       content: text,
     };
 
-    const conversation = [...messages, newMessage]
-      .slice(-10)
+    const recentMessages = [...messages, newMessage].slice(-10);
+
+    const firstUserIndex = recentMessages.findIndex(
+      (message) => message.role === "user",
+    );
+
+    const conversation = recentMessages
+      .slice(firstUserIndex)
       .map(({ role, content }) => ({ role, content }));
 
     setMessages((previous) => [...previous, newMessage]);
@@ -167,7 +173,21 @@ export default function ChatInterface() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to get a response.");
+        const errorData = await response.json().catch(() => null);
+
+        const errorMessage =
+          typeof errorData?.error === "string"
+            ? errorData.error
+            : "Failed to get a response.";
+
+        if (process.env.NODE_ENV === "development") {
+          console.warn("Pocket AI request failed:", {
+            status: response.status,
+            message: errorMessage,
+          });
+        }
+
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -184,7 +204,16 @@ export default function ChatInterface() {
 
       setMessages((previous) => [...previous, assistantMessage]);
     } catch (error) {
-      console.error("Pocket AI request failed:", error);
+      if (process.env.NODE_ENV === "development") {
+        console.warn("Pocket AI request error:", error);
+      }
+
+      setMessages((previous) =>
+        previous.filter((message) => message.id !== newMessage.id),
+      );
+
+      setInput(text);
+
       setError(
         "Sorry, Pocket AI couldn't respond right now. Please try again.",
       );
