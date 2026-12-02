@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "@clerk/nextjs";
 import { Sparkles } from "lucide-react";
 
 import type { WhileYouWereAwaySummary } from "@/lib/ai/summary-tools";
 import WhileYouWereAwayModal from "../while-you-were-away-modal";
 import SummaryContent from "./summary-content";
+import type { SummaryTab } from "./summary-content";
 
 type LoadingStatus = "idle" | "loading" | "success" | "error";
 
@@ -15,12 +17,22 @@ const SUMMARY_STORAGE_KEY = "pocket:while-away:shown-session";
 export default function SummaryLauncher() {
   const { isLoaded, isSignedIn, session } = useSession();
 
+  const router = useRouter();
+  const [selectedTab, setSelectedTab] = useState<SummaryTab>("overview");
+
   const [isOpen, setIsOpen] = useState(false);
   const [status, setStatus] = useState<LoadingStatus>("idle");
   const [summary, setSummary] = useState<WhileYouWereAwaySummary | null>(null);
 
   const activeRequest = useRef<AbortController | null>(null);
   const attemptedSession = useRef<string | null>(null);
+
+  function handleAskPocketAI() {
+    activeRequest.current?.abort();
+    setIsOpen(false);
+
+    router.push(`/ai?fromSummary=${selectedTab}`);
+  }
 
   const fetchSummary = useCallback(async (automatic: boolean) => {
     activeRequest.current?.abort();
@@ -121,7 +133,7 @@ export default function SummaryLauncher() {
         )}
 
         {status === "success" && summary && (
-          <SummaryContent summary={summary} />
+          <SummaryContent summary={summary} onTabChange={setSelectedTab} />
         )}
 
         {status === "error" && (
@@ -137,6 +149,19 @@ export default function SummaryLauncher() {
               className="rounded-lg bg-(--pocket-blue) px-4 py-2 text-sm font-medium text-white"
             >
               Try again
+            </button>
+          </div>
+        )}
+
+        {status === "success" && summary && (
+          <div className="mt-5 flex justify-end border-t border-(--pocket-blue-soft) pt-4">
+            <button
+              type="button"
+              onClick={handleAskPocketAI}
+              className="inline-flex items-center gap-2 rounded-full bg-(--pocket-blue) px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-(--pocket-blue-dark)"
+            >
+              <Sparkles size={18} />
+              Ask Pocket AI
             </button>
           </div>
         )}

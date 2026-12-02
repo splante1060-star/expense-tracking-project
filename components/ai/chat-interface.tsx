@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   CalendarDays,
   ChartPie,
@@ -57,6 +58,43 @@ const starterTopics = [
   },
 ];
 
+const summaryQuestions = {
+  overview: {
+    label: "Your financial overview",
+    questions: [
+      "What happened in my finances over the past seven days?",
+      "Give me a quick explanation of my recent financial activity, bills, and budgets.",
+      "What should I pay attention to in my financial summary?",
+    ],
+  },
+  activity: {
+    label: "Your recent activity",
+    questions: [
+      "Show my recent completed transactions from the past seven days.",
+      "How much income and spending did I have in the past seven days?",
+      "What were my five most recent completed transactions?",
+    ],
+  },
+  bills: {
+    label: "Your bills",
+    questions: [
+      "Which bills are due in the next seven days, and do I have any overdue bills?",
+      "How much do my overdue bills total?",
+      "What upcoming payments should I know about?",
+    ],
+  },
+  budgets: {
+    label: "Your budgets",
+    questions: [
+      "How are my current monthly budgets looking?",
+      "Which of my budgets are getting close to or over their limits?",
+      "How much do I have remaining in my configured budgets?",
+    ],
+  },
+} as const;
+
+type SummaryContext = keyof typeof summaryQuestions;
+
 export default function ChatInterface() {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -67,6 +105,14 @@ export default function ChatInterface() {
   const requestInProgress = useRef(false);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const searchParams = useSearchParams();
+  const fromSummary = searchParams.get("fromSummary");
+
+  const summaryContext: SummaryContext | null =
+    fromSummary && Object.hasOwn(summaryQuestions, fromSummary)
+      ? (fromSummary as SummaryContext)
+      : null;
 
   useEffect(() => {
     const container = messagesContainerRef.current;
@@ -159,102 +205,143 @@ export default function ChatInterface() {
         className="h-[min(64vh,34rem)] min-h-64 overflow-y-auto overscroll-contain rounded-xl border border-(--pocket-blue-soft) bg-white p-4"
       >
         {messages.length === 0 ? (
-          <div className="flex min-h-full flex-col items-center justify-center gap-4 py-4">
-            {selectedTopic === null && (
-              <div
-                className={`grid w-full transition-[grid-template-rows,opacity] motion-reduce:transition-none duration-300 ease-in-out ${
-                  selectedTopic === null
-                    ? "grid-rows-[1fr] opacity-100"
-                    : "grid-rows-[0fr] opacity-0"
-                }`}
-                aria-hidden={selectedTopic !== null}
-              >
-                <div className="min-h-0 overflow-hidden">
-                  <div className="flex flex-col items-center gap-2 text-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-(--pocket-blue-light)">
-                      <Sparkles size={24} className="text-(--pocket-blue)" />
+          summaryContext ? (
+            <div className="flex min-h-full flex-col items-center justify-center gap-4 py-6">
+              <div className="flex flex-col items-center gap-2 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-(--pocket-blue-light)">
+                  <Sparkles size={24} className="text-(--pocket-blue)" />
+                </div>
+
+                <h2 className="text-lg font-semibold text-(--pocket-blue-dark)">
+                  Let's explore your summary
+                </h2>
+
+                <p className="max-w-md text-sm text-(--pocket-blue-medium)">
+                  {summaryQuestions[summaryContext].label}
+                </p>
+              </div>
+
+              <div className="flex w-full max-w-xl flex-col gap-2">
+                <p className="text-sm font-medium text-(--pocket-blue-dark)">
+                  Suggested questions
+                </p>
+
+                {summaryQuestions[summaryContext].questions.map((question) => (
+                  <button
+                    key={question}
+                    type="button"
+                    onClick={() => selectQuestion(question)}
+                    className="rounded-lg border border-(--pocket-blue-soft) bg-white px-4 py-3 text-left text-sm text-(--pocket-blue-dark) transition-colors hover:bg-(--pocket-blue-light)"
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="flex min-h-full flex-col items-center justify-center gap-4 py-4">
+              {selectedTopic === null && (
+                <div
+                  className={`grid w-full transition-[grid-template-rows,opacity] motion-reduce:transition-none duration-300 ease-in-out ${
+                    selectedTopic === null
+                      ? "grid-rows-[1fr] opacity-100"
+                      : "grid-rows-[0fr] opacity-0"
+                  }`}
+                  aria-hidden={selectedTopic !== null}
+                >
+                  <div className="min-h-0 overflow-hidden">
+                    <div className="flex flex-col items-center gap-2 text-center">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-(--pocket-blue-light)">
+                        <Sparkles size={24} className="text-(--pocket-blue)" />
+                      </div>
+
+                      <h2 className="text-lg font-semibold text-(--pocket-blue-dark)">
+                        How can I help you today?
+                      </h2>
+
+                      <p className="max-w-md text-sm text-(--pocket-blue-medium)">
+                        Your money, your questions. Explore your Pocket
+                        finances.
+                      </p>
                     </div>
-
-                    <h2 className="text-lg font-semibold text-(--pocket-blue-dark)">
-                      How can I help you today?
-                    </h2>
-
-                    <p className="max-w-md text-sm text-(--pocket-blue-medium)">
-                      Your money, your questions. Explore your Pocket finances.
-                    </p>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            <div className="grid w-full max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
-              {starterTopics.map((topic, index) => {
-                const Icon = topic.icon;
-                const isSelected = selectedTopic === index;
+              <div className="grid w-full max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
+                {starterTopics.map((topic, index) => {
+                  const Icon = topic.icon;
+                  const isSelected = selectedTopic === index;
 
-                return (
-                  <button
-                    key={topic.label}
-                    type="button"
-                    aria-expanded={isSelected}
-                    aria-controls="pocket-ai-suggestions"
-                    onClick={() => setSelectedTopic(isSelected ? null : index)}
-                    className={`flex items-center gap-3 rounded-xl border p-4 text-left transaction-colors ${
-                      isSelected
-                        ? "border-(--pocket-blue) bg-(--pocket-blue-light)"
-                        : "border-(--pocket-blue-soft) bg-white hover:bg-(--pocket-blue-light)"
-                    }`}
-                  >
-                    <Icon size={20} className="shrink-0 text-(--pocket-blue" />
-                    <span className="flex-1 text-sm font-medium text-(--pocket-blue-dark)">
-                      {topic.label}
-                    </span>
-
-                    <ChevronDown
-                      size={16}
-                      className={`shrink-0 text-(--pocket-blue-medium) transition-transform ${isSelected ? "rotate-180" : ""}`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            {selectedTopic !== null && (
-              <div
-                className={`grid w-full max-w-xl transition-[grid-template-rows,opacity] motion-reduce:transition-none duration-300 ease-in-out ${
-                  selectedTopic !== null
-                    ? "grid-rows-[1fr] opacity-100"
-                    : "grid-rows-[0fr] opacity-0"
-                }`}
-              >
-                <div className="min-h-0 overflow-hidden">
-                  {selectedTopic !== null && (
-                    <div
-                      id="pocket-ai-suggestions"
-                      className="flex flex-col gap-2"
+                  return (
+                    <button
+                      key={topic.label}
+                      type="button"
+                      aria-expanded={isSelected}
+                      aria-controls="pocket-ai-suggestions"
+                      onClick={() =>
+                        setSelectedTopic(isSelected ? null : index)
+                      }
+                      className={`flex items-center gap-3 rounded-xl border p-4 text-left transaction-colors ${
+                        isSelected
+                          ? "border-(--pocket-blue) bg-(--pocket-blue-light)"
+                          : "border-(--pocket-blue-soft) bg-white hover:bg-(--pocket-blue-light)"
+                      }`}
                     >
-                      <p className="text-sm font-medium text-(--pocket-blue-dark)">
-                        Suggested questions
-                      </p>
+                      <Icon
+                        size={20}
+                        className="shrink-0 text-(--pocket-blue)"
+                      />
+                      <span className="flex-1 text-sm font-medium text-(--pocket-blue-dark)">
+                        {topic.label}
+                      </span>
 
-                      {starterTopics[selectedTopic].questions.map(
-                        (question) => (
-                          <button
-                            key={question}
-                            type="button"
-                            onClick={() => selectQuestion(question)}
-                            className="rounded-lg border border-(--pocket-blue-soft) bg-white px-4 py-3 text-left text-sm text-(--pocket-blue-dark) transition-colors hover:bg-(--pocket-blue-light)"
-                          >
-                            {question}
-                          </button>
-                        ),
-                      )}
-                    </div>
-                  )}
-                </div>
+                      <ChevronDown
+                        size={16}
+                        className={`shrink-0 text-(--pocket-blue-medium) transition-transform ${isSelected ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                  );
+                })}
               </div>
-            )}
-          </div>
+
+              {selectedTopic !== null && (
+                <div
+                  className={`grid w-full max-w-xl transition-[grid-template-rows,opacity] motion-reduce:transition-none duration-300 ease-in-out ${
+                    selectedTopic !== null
+                      ? "grid-rows-[1fr] opacity-100"
+                      : "grid-rows-[0fr] opacity-0"
+                  }`}
+                >
+                  <div className="min-h-0 overflow-hidden">
+                    {selectedTopic !== null && (
+                      <div
+                        id="pocket-ai-suggestions"
+                        className="flex flex-col gap-2"
+                      >
+                        <p className="text-sm font-medium text-(--pocket-blue-dark)">
+                          Suggested questions
+                        </p>
+
+                        {starterTopics[selectedTopic].questions.map(
+                          (question) => (
+                            <button
+                              key={question}
+                              type="button"
+                              onClick={() => selectQuestion(question)}
+                              className="rounded-lg border border-(--pocket-blue-soft) bg-white px-4 py-3 text-left text-sm text-(--pocket-blue-dark) transition-colors hover:bg-(--pocket-blue-light)"
+                            >
+                              {question}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )
         ) : (
           <div className="flex flex-col gap-3">
             {messages.map((message) => (

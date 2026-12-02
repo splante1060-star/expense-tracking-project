@@ -10,10 +10,11 @@ import {
 
 import type { WhileYouWereAwaySummary } from "@/lib/ai/summary-tools";
 
-type SummaryTab = "overview" | "activity" | "bills" | "budgets";
+export type SummaryTab = "overview" | "activity" | "bills" | "budgets";
 
 type SummaryContentProps = {
   summary: WhileYouWereAwaySummary;
+  onTabChange?: (tab: SummaryTab) => void;
 };
 
 const tabs: { id: SummaryTab; label: string }[] = [
@@ -45,7 +46,10 @@ function categoryLabel(category: string) {
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
-export default function SummaryContent({ summary }: SummaryContentProps) {
+export default function SummaryContent({
+  summary,
+  onTabChange,
+}: SummaryContentProps) {
   const [activeTab, setActiveTab] = useState<SummaryTab>("overview");
 
   const { period, activity, bills, budgets } = summary;
@@ -119,7 +123,10 @@ export default function SummaryContent({ summary }: SummaryContentProps) {
             role="tab"
             aria-selected={activeTab === tab.id}
             aria-controls="summary-tab-panel"
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              setActiveTab(tab.id);
+              onTabChange?.(tab.id);
+            }}
             className={`rounded-lg px-1 py-2 text-xs font-medium transition-colors sm:text-sm ${
               activeTab === tab.id
                 ? "bg-white text-(--pocket-blue-dark) shadow-sm"
