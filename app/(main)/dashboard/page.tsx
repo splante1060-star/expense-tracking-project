@@ -13,6 +13,7 @@ import BudgetStatus from "@/components/dashboard/budget-status";
 import SavingsGoals from "@/components/dashboard/savings-goals";
 import RecentTransactions from "@/components/dashboard/recent-transactions";
 import PocketInsights from "@/components/dashboard/pocket-insights";
+import SummaryLauncher from "@/components/ai/while-you-were-away/summary-launcher";
 
 type DashboardPageProps = {
   searchParams: Promise<{
@@ -110,6 +111,8 @@ export default async function DashboardPage({
           <AddTransactionButton accounts={serializedAccounts} />
         }
       />
+
+      <SummaryLauncher />
 
       <SummaryCards
         availableToSpend={summary.availableToSpend}
