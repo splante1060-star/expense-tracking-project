@@ -8,8 +8,10 @@ import {
   ChartPie,
   ChevronDown,
   ReceiptText,
+  Trash2,
   Sparkles,
   Wallet,
+  MessageCircle,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 
@@ -100,6 +102,7 @@ export default function ChatInterface() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isRestoring, setIsRestoring] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<number | null>(null);
 
@@ -270,15 +273,83 @@ export default function ChatInterface() {
     }
   }
 
+  async function handleClearConversation() {
+    if (isLoading || isRestoring || isClearing || requestInProgress.current) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Clear your Pocket AI conversation? This will permanently delete your saved messages.",
+    );
+
+    if (!confirmed) return;
+
+    setIsClearing(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/ai", {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to clear conversation");
+      }
+
+      setMessages([]);
+      setInput("");
+      setSelectedTopic(null);
+
+      if (messagesContainerRef.current) {
+        messagesContainerRef.current.scrollTop = 0;
+      }
+    } catch (error) {
+      if (process.env.NODE_ENV === "development") {
+        console.warn("Pocket AI conversation clearing failed:", error);
+      }
+
+      setError("Your conversation couldn't be cleared. Please try again.");
+    } finally {
+      setIsClearing(false);
+    }
+  }
+
   return (
-    <div className="flex min-h-0 flex-col gap-4">
+    <div className="flex min-h-0 flex-col gap-0">
+      <div className="flex items-center justify-between gap-3 rounded-t-xl border border-b-0 border-(--pocket-blue-soft) bg-(--pocket-blue-light) px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <MessageCircle size={18} className="shrink-0 text-(--pocket-blue)" />
+
+          <div>
+            <p className="text-sm font-semibold text-(--pocket-blue-dark)">
+              Your conversation
+            </p>
+            <p className="text-xs text-(--pocket-blue-medium)">
+              Recent messages are saved automatically
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleClearConversation}
+          disabled={
+            messages.length === 0 || isLoading || isRestoring || isClearing
+          }
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-(--pocket-blue-medium) transition-colors hover:bg-white/70 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Trash2 size={15} />
+          <span>{isClearing ? "Clearing..." : "Clear chat"}</span>
+        </button>
+      </div>
+
       <div
         ref={messagesContainerRef}
         role="log"
         aria-label="Pocket AI conversation"
         aria-live="polite"
         aria-relevant="additions text"
-        className="h-[min(64vh,34rem)] min-h-64 overflow-y-auto overscroll-contain rounded-xl border border-(--pocket-blue-soft) bg-white p-4"
+        className="h-[clamp(16rem,62dvh,27rem)] overflow-y-auto overscroll-contain rounded-b-xl border border-(--pocket-blue-soft) bg-white p-4"
       >
         {isRestoring ? (
           <p className="text-sm text-(--pocket-blue-medium)">
@@ -492,7 +563,7 @@ export default function ChatInterface() {
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="flex shrink-0 gap-2">
+      <form onSubmit={handleSubmit} className="mt-3 flex shrink-0 gap-2">
         <input
           ref={inputRef}
           type="text"

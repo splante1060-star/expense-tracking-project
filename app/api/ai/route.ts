@@ -30,6 +30,16 @@ type ConversationMessage = {
   content: string;
 };
 
+const CHAT_RETENTION_DAYS = 7;
+
+function getChatRetentionCutoff(): Date {
+  const cutoff = new Date();
+
+  cutoff.setDate(cutoff.getDate() - CHAT_RETENTION_DAYS);
+
+  return cutoff;
+}
+
 export async function GET() {
   const { userId } = await auth();
 
@@ -49,6 +59,15 @@ export async function GET() {
         return user?.id ?? null;
       },
     );
+
+    await db.aiMessage.deleteMany({
+      where: {
+        userId: pocketUserId,
+        createdAt: {
+          lt: getChatRetentionCutoff(),
+        },
+      },
+    });
 
     const recentMessages = await db.aiMessage.findMany({
       where: { userId: pocketUserId },
@@ -298,6 +317,43 @@ export async function POST(request: Request) {
 
     return Response.json(
       { error: "Failed to generate AI response" },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE() {
+  const { userId } = await auth();
+
+  if (!userId) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const pocketUserId = await resolvePocketUserId(
+      userId,
+      async (clerkUserId) => {
+        const user = await db.user.findUnique({
+          where: { clerkUserId },
+          select: { id: true },
+        });
+
+        return user?.id ?? null;
+      },
+    );
+
+    await db.aiMessage.deleteMany({
+      where: {
+        userId: pocketUserId,
+      },
+    });
+
+    return Response.json({ success: true });
+  } catch (error) {
+    console.error("Failed to clear Pocket AI conversation:", error);
+
+    return Response.json(
+      { error: "Unable to clear conversation" },
       { status: 500 },
     );
   }
