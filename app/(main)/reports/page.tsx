@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/prisma";
 import ReportsPageClient from "@/components/reports/reports-page-client";
+import { getBudgetMetrics } from "@/lib/budget-utils";
 
 type ReportsPageProps = {
   searchParams: Promise<{
@@ -196,14 +197,13 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
     const amount = budget.amount.toNumber();
 
     const currentSpent = categoryTotals.get(budget.category) ?? 0;
-
     const previousSpent = previousCategoryTotals.get(budget.category) ?? 0;
 
-    const currentPercent =
-      amount > 0 ? Math.round((currentSpent / amount) * 100) : 0;
+    const currentMetrics = getBudgetMetrics(currentSpent, amount);
+    const previousMetrics = getBudgetMetrics(previousSpent, amount);
 
-    const previousPercent =
-      amount > 0 ? Math.round((previousSpent / amount) * 100) : 0;
+    const currentPercent = currentMetrics.percent;
+    const previousPercent = previousMetrics.percent;
 
     return {
       id: budget.id,

@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { categoryColors } from "@/lib/category-colors";
 import { categoryIconMap } from "@/lib/category-icons";
+import { getBudgetMetrics, formatBudgetPercent } from "@/lib/budget-utils";
+import { budgetStatusStyles } from "@/lib/budget-styles";
 import {
   Activity,
   ArrowDown,
@@ -361,7 +363,7 @@ export default function ReportsPageClient({
 
               <span className="text-right">{previousMonthShortLabel}</span>
 
-              <span className="text-right">Change</span>
+              <span className="text-right">Change (pp)</span>
             </div>
 
             <div className="divide-y divide-slate-100">
@@ -479,6 +481,8 @@ export default function ReportsPageClient({
 
                 const color = categoryColors[budget.category] ?? "#94a3b8";
 
+                const change = Number(budget.change.toFixed(1));
+
                 return (
                   <div
                     key={budget.id}
@@ -509,28 +513,28 @@ export default function ReportsPageClient({
                     {/* SELECTED MONTH */}
                     <BudgetComparisonBar
                       spent={budget.currentSpent}
-                      percent={budget.currentPercent}
+                      budgetAmount={budget.budgetAmount}
                     />
 
                     {/* PREVIOUS MONTH */}
                     <BudgetComparisonBar
                       spent={budget.previousSpent}
-                      percent={budget.previousPercent}
+                      budgetAmount={budget.budgetAmount}
                     />
 
                     {/* CHANGE */}
                     <span
                       className={`text-right text-xs font-semibold ${
-                        budget.change > 0
+                        change > 0
                           ? "text-(--pocket-red-dark)"
-                          : budget.change < 0
+                          : change < 0
                             ? "text-(--pocket-green-dark)"
                             : "text-slate-400"
                       }`}
                     >
-                      {budget.change > 0 ? "↑" : budget.change < 0 ? "↓" : "—"}
+                      {change > 0 ? "↑" : change < 0 ? "↓" : "—"}
 
-                      {budget.change !== 0 && <> {Math.abs(budget.change)}%</>}
+                      {change !== 0 && <> {Math.abs(change)} pp</>}
                     </span>
                   </div>
                 );
@@ -984,17 +988,13 @@ function SummaryCard({
 
 function BudgetComparisonBar({
   spent,
-  percent,
+  budgetAmount,
 }: {
   spent: number;
-  percent: number;
+  budgetAmount: number;
 }) {
-  const barClass =
-    percent > 100
-      ? "bg-(--pocket-red)"
-      : percent >= 75
-        ? "bg-(--pocket-orange)"
-        : "bg-(--pocket-green)";
+  const metrics = getBudgetMetrics(spent, budgetAmount);
+  const status = budgetStatusStyles[metrics.status];
 
   return (
     <div className="min-w-0">
@@ -1003,14 +1003,16 @@ function BudgetComparisonBar({
           {formatCurrency(spent)}
         </span>
 
-        <span className="font-semibold text-slate-700">{percent}%</span>
+        <span className="font-semibold text-slate-700">
+          {formatBudgetPercent(metrics.percent)}
+        </span>
       </div>
 
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
         <div
-          className={`h-full rounded-full ${barClass}`}
+          className={`h-full rounded-full ${status.barClass}`}
           style={{
-            width: `${Math.min(percent, 100)}%`,
+            width: `${metrics.barWidth}%`,
           }}
         />
       </div>

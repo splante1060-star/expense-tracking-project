@@ -17,6 +17,8 @@ import type {
 
 import logoUrl from "@/public/pocket-logo.png";
 import { categoryColors } from "@/lib/category-colors";
+import { getBudgetMetrics, formatBudgetPercent } from "@/lib/budget-utils";
+import { budgetStatusColors } from "@/lib/budget-styles";
 
 type ReportPdfProps = {
   userName: string;
@@ -479,15 +481,14 @@ export default function ReportPdf({
                     {
                       fontWeight: 700,
                       color:
-                        item.currentPercent >= 100
-                          ? "#a6534b"
-                          : item.currentPercent >= 75
-                            ? "#b9664d"
-                            : "#0e3866",
+                        budgetStatusColors[
+                          getBudgetMetrics(item.currentSpent, item.budgetAmount)
+                            .status
+                        ],
                     },
                   ]}
                 >
-                  {Math.round(item.currentPercent)}%
+                  {formatBudgetPercent(item.currentPercent)}{" "}
                 </Text>
               </View>
             ))}

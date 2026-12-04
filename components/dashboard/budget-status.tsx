@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Check, TriangleAlert, X } from "lucide-react";
 
+import { getBudgetMetrics, formatBudgetPercent } from "@/lib/budget-utils";
+import { budgetStatusStyles } from "@/lib/budget-styles";
+
 type BudgetStatusItem = {
   id: string;
   category: string;
@@ -28,8 +31,11 @@ const formatCategory = (category: string) =>
     .replace(/_/g, " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-const getStatus = (percent: number) => {
-  if (percent >= 100) {
+const getStatus = (spent: number, budgetAmount: number) => {
+  const spentCents = Math.round(spent * 100);
+  const budgetCents = Math.round(budgetAmount * 100);
+
+  if (spentCents > budgetCents) {
     return {
       label: "Over budget",
       icon: X,
@@ -38,7 +44,16 @@ const getStatus = (percent: number) => {
     };
   }
 
-  if (percent >= 75) {
+  if (budgetCents > 0 && spentCents === budgetCents) {
+    return {
+      label: "Budget reached",
+      icon: Check,
+      iconClass: "bg-(--pocket-purple-light) text-(--pocket-purple-dark)",
+      barClass: "bg-(--pocket-purple)",
+    };
+  }
+
+  if (budgetCents > 0 && spentCents * 4 >= budgetCents * 3) {
     return {
       label: "Getting close",
       icon: TriangleAlert,
@@ -91,9 +106,11 @@ export default function BudgetStatus({
       ) : (
         <div className="mt-6 space-y-5">
           {budgets.slice(0, 4).map((budget) => {
-            const status = getStatus(budget.percent);
+            const metrics = getBudgetMetrics(budget.spent, budget.budgetAmount);
+
+            const status = budgetStatusStyles[metrics.status];
             const StatusIcon = status.icon;
-            const barWidth = Math.min(budget.percent, 100);
+            const barWidth = metrics.barWidth;
 
             return (
               <div key={budget.id}>
@@ -111,7 +128,7 @@ export default function BudgetStatus({
                         </span>
 
                         <span className="w-8 text-right font-semibold text-slate-700">
-                          {budget.percent}%
+                          {formatBudgetPercent(metrics.percent)}{" "}
                         </span>
                       </div>
                     </div>

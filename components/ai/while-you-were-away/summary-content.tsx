@@ -8,6 +8,8 @@ import {
   ReceiptText,
 } from "lucide-react";
 
+import { formatBudgetPercent } from "@/lib/budget-utils";
+import { budgetStatusStyles } from "@/lib/budget-styles";
 import type { WhileYouWereAwaySummary } from "@/lib/ai/summary-tools";
 
 export type SummaryTab = "overview" | "activity" | "bills" | "budgets";
@@ -318,11 +320,7 @@ export default function SummaryContent({
                   <div className="h-2 overflow-hidden rounded-full bg-(--pocket-blue-light)">
                     <div
                       className={`h-full rounded-full ${
-                        budget.status === "over_budget"
-                          ? "bg-red-500"
-                          : budget.status === "getting_close"
-                            ? "bg-amber-500"
-                            : "bg-emerald-500"
+                        budgetStatusStyles[budget.status].barClass
                       }`}
                       style={{
                         width: `${Math.min(
@@ -334,15 +332,14 @@ export default function SummaryContent({
                   </div>
 
                   <p className="text-xs text-(--pocket-blue-medium)">
-                    {budget.percentUsed}% used
-                    {" · "}
+                    {formatBudgetPercent(budget.percentUsed)} used {" · "}
                     {budget.status === "over_budget"
                       ? `Over budget by ${money(
                           String(Math.abs(Number(budget.remaining))),
                         )}`
                       : `${money(budget.remaining)} remaining`}
                     {" · "}
-                    {budget.status.replaceAll("_", " ")}
+                    {budgetStatusStyles[budget.status].label}{" "}
                   </p>
                 </div>
               ))

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { CategoryType } from "../generated/prisma/enums";
+import { getBudgetMetrics, type BudgetStatus } from "../budget-utils";
 import {
   getMonthDateRange,
   getLocalDateKey,
@@ -190,7 +191,7 @@ export type BudgetStatusItem = {
   spent: string;
   remaining: string;
   percentUsed: number;
-  status: "on_track" | "getting_close" | "over_budget";
+  status: BudgetStatus;
 };
 
 export type BudgetStatusOutput = {
@@ -269,16 +270,13 @@ export async function getBudgetStatus(
     const spent = spendingMap.get(budget.category) ?? new Prisma.Decimal(0);
     const remaining = budget.amount.minus(spent);
 
-    const percentUsed = budget.amount.gt(0)
-      ? Math.round(spent.div(budget.amount).mul(100).toNumber())
-      : 0;
+    const metrics = getBudgetMetrics(
+      spent.toNumber(),
+      budget.amount.toNumber(),
+    );
 
-    const status: BudgetStatusItem["status"] =
-      percentUsed > 100
-        ? "over_budget"
-        : percentUsed >= 75
-          ? "getting_close"
-          : "on_track";
+    const percentUsed = metrics.percent;
+    const status = metrics.status;
 
     totalBudget = totalBudget.plus(budget.amount);
     totalSpent = totalSpent.plus(spent);

@@ -1,4 +1,5 @@
 import { db } from "./prisma";
+import { getBudgetMetrics } from "./budget-utils";
 
 type GetDashboardSummaryParams = {
   userId: string;
@@ -300,15 +301,14 @@ export async function getDashboardDetails({
       const budgetAmount = budget.amount.toNumber();
       const spent = spendingByCategory[budget.category] ?? 0;
 
-      const percent =
-        budgetAmount > 0 ? Math.round((spent / budgetAmount) * 100) : 0;
+      const metrics = getBudgetMetrics(spent, budgetAmount);
 
       return {
         id: budget.id,
         category: budget.category,
         budgetAmount,
         spent,
-        percent,
+        percent: metrics.percent,
         remaining: Math.max(budgetAmount - spent, 0),
       };
     })

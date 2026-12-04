@@ -16,6 +16,8 @@ import { deleteBudget } from "@/actions/budget";
 import { categoryIconMap } from "@/lib/category-icons";
 import AddBudgetForm from "./add-budget-form";
 import FormModal from "../ui/form-modal";
+import { budgetStatusStyles } from "@/lib/budget-styles";
+import { formatBudgetPercent, getBudgetMetrics } from "@/lib/budget-utils";
 
 type Budget = {
   id: string;
@@ -191,15 +193,12 @@ export default function BudgetPageClient({ budgets }: BudgetPageClientProps) {
               const CategoryIcon =
                 categoryIconMap[budget.category] ?? PiggyBank;
 
-              const percent =
-                budget.amount > 0
-                  ? Math.round((budget.spent / budget.amount) * 100)
-                  : 0;
+              const metrics = getBudgetMetrics(budget.spent, budget.amount);
 
-              const remaining = budget.amount - budget.spent;
-              const status = getStatus(percent);
+              const remaining = metrics.remaining;
+              const status = budgetStatusStyles[metrics.status];
               const StatusIcon = status.icon;
-              const barWidth = Math.min(percent, 100);
+              const barWidth = metrics.barWidth;
 
               return (
                 <div
@@ -284,7 +283,7 @@ export default function BudgetPageClient({ budgets }: BudgetPageClientProps) {
                             </span>
 
                             <span className="w-8 text-right font-semibold text-slate-700">
-                              {percent}%
+                              {formatBudgetPercent(metrics.percent)}{" "}
                             </span>
                           </div>
                         </div>
