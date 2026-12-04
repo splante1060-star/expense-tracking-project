@@ -1,7 +1,7 @@
 import { currentUser } from "@clerk/nextjs/server";
 import { checkUser } from "@/lib/checkUser";
 import { getDashboardSummary, getDashboardDetails } from "@/lib/dashboard-data";
-import { getPocketInsights } from "@/lib/pocket-insights";
+
 import { db } from "@/lib/prisma";
 
 import AddTransactionButton from "@/components/dashboard/add-transaction-button";
@@ -12,7 +12,6 @@ import UpcomingPayments from "@/components/dashboard/upcoming-payments";
 import BudgetStatus from "@/components/dashboard/budget-status";
 import SavingsGoals from "@/components/dashboard/savings-goals";
 import RecentTransactions from "@/components/dashboard/recent-transactions";
-import PocketInsights from "@/components/dashboard/pocket-insights";
 import SummaryLauncher from "@/components/ai/while-you-were-away/summary-launcher";
 
 type DashboardPageProps = {
@@ -70,17 +69,13 @@ export default async function DashboardPage({
     isDefault: account.isDefault,
   }));
 
-  const [summary, details, insights] = dbUser
+  const [summary, details] = dbUser
     ? await Promise.all([
         getDashboardSummary({
           userId: dbUser.id,
           selectedMonth,
         }),
         getDashboardDetails({
-          userId: dbUser.id,
-          selectedMonth,
-        }),
-        getPocketInsights({
           userId: dbUser.id,
           selectedMonth,
         }),
@@ -142,8 +137,6 @@ export default async function DashboardPage({
         <SavingsGoals goals={details.savingsGoals} />
         <RecentTransactions transactions={details.recentTransactions} />
       </div>
-
-      <PocketInsights insights={insights} />
     </div>
   );
 }
