@@ -76,13 +76,13 @@ export default function MonthlySpending({
         </h2>
 
         <p className="mt-1 text-sm text-slate-500">
-          {formatCurrency(totalSpent)} spent this month
+          {formatCurrency(totalSpent)} spent in {monthLabel}
         </p>
       </div>
       {spending.length === 0 ? (
         <div className="flex min-h-60 items-center justify-center">
           <p className="text-sm text-slate-500">
-            No spending recorded for this month yet.
+            No spending recorded for {monthLabel}.
           </p>
         </div>
       ) : (

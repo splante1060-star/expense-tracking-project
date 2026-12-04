@@ -118,6 +118,7 @@ export default async function DashboardPage({
       />
 
       <SummaryCards
+        monthLabel={monthLabel}
         availableToSpend={summary.availableToSpend}
         spentThisMonth={summary.spentThisMonth}
         monthlyBudget={summary.monthlyBudget}
@@ -137,7 +138,7 @@ export default async function DashboardPage({
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <BudgetStatus budgets={details.budgetStatus} />
+        <BudgetStatus budgets={details.budgetStatus} monthLabel={monthLabel} />
         <SavingsGoals goals={details.savingsGoals} />
         <RecentTransactions transactions={details.recentTransactions} />
       </div>

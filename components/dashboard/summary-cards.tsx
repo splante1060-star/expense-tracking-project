@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 type SummaryCardsProps = {
+  monthLabel: string;
   availableToSpend: number;
   spentThisMonth: number;
   monthlyBudget: number;
@@ -22,6 +23,7 @@ const formatCurrency = (value: number) =>
   }).format(value);
 
 export default function SummaryCards({
+  monthLabel,
   availableToSpend,
   spentThisMonth,
   monthlyBudget,
@@ -59,7 +61,9 @@ export default function SummaryCards({
           </div>
         </div>
 
-        <p className="mt-3 text-xs text-slate-500">Remaining this month</p>
+        <p className="mt-3 text-xs text-slate-500">
+          Remaining for {monthLabel}
+        </p>
       </div>
 
       {/* SPENT THIS MONTH */}
@@ -67,7 +71,7 @@ export default function SummaryCards({
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm font-medium text-slate-500">
-              Spent This Month
+              {monthLabel} Spending
             </p>
 
             <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
@@ -127,7 +131,7 @@ export default function SummaryCards({
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm font-medium text-slate-500">
-              Savings Progress
+              Current Savings
             </p>
 
             <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
