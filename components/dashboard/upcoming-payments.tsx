@@ -71,7 +71,7 @@ export default function UpcomingPayments({ payments }: UpcomingPaymentsProps) {
             </h2>
 
             <p className="mt-1 text-sm text-slate-500">
-              Your next scheduled payments
+              Next 4 scheduled payments
             </p>
           </div>
 
@@ -97,7 +97,7 @@ export default function UpcomingPayments({ payments }: UpcomingPaymentsProps) {
               </p>
 
               <p className="mt-1 text-xs text-slate-400">
-                You&apos;re all caught up.
+                No future payments are currently scheduled.
               </p>
             </div>
           ) : (
@@ -203,7 +203,7 @@ export default function UpcomingPayments({ payments }: UpcomingPaymentsProps) {
 
             <div className="text-right">
               <span className="mr-1.5 text-xs text-(--pocket-orange)">
-                Total
+                Listed total
               </span>
 
               <span className="text-sm font-bold text-slate-900">

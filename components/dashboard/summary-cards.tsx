@@ -122,8 +122,9 @@ export default function SummaryCards({
             <ReceiptText size={19} strokeWidth={1.8} />
           </div>
         </div>
-
-        <p className="mt-3 text-xs text-slate-500">Due in the next 14 days</p>
+        <p className="mt-3 text-xs text-slate-500">
+          Scheduled within 14 days, including today
+        </p>
       </div>
 
       {/* SAVINGS PROGRESS */}
