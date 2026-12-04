@@ -457,6 +457,7 @@ Account balances will be updated. This cannot be undone.`;
 
             <input
               type="search"
+              aria-label="Search transactions"
               value={searchQuery}
               onChange={(event) => {
                 setSearchQuery(event.target.value);
@@ -468,6 +469,7 @@ Account balances will be updated. This cannot be undone.`;
 
           <div className="flex flex-wrap gap-2">
             <select
+              aria-label="Transaction type"
               value={typeFilter}
               onChange={(event) => {
                 updateUrlFilters({ type: event.target.value });
@@ -480,6 +482,7 @@ Account balances will be updated. This cannot be undone.`;
             </select>
 
             <select
+              aria-label="Category"
               value={categoryFilter}
               onChange={(event) => {
                 setCategoryFilter(event.target.value);
@@ -496,6 +499,7 @@ Account balances will be updated. This cannot be undone.`;
             </select>
 
             <select
+              aria-label="Account"
               value={accountFilter}
               onChange={(event) => {
                 setAccountFilter(event.target.value);
@@ -512,6 +516,7 @@ Account balances will be updated. This cannot be undone.`;
             </select>
 
             <select
+              aria-label="Month"
               value={monthFilter}
               onChange={(event) => {
                 updateUrlFilters({ month: event.target.value });
@@ -528,6 +533,7 @@ Account balances will be updated. This cannot be undone.`;
             </select>
 
             <select
+              aria-label="Payment frequency"
               value={recurringFilter}
               onChange={(event) => {
                 setRecurringFilter(event.target.value as RecurringFilter);
@@ -540,6 +546,7 @@ Account balances will be updated. This cannot be undone.`;
             </select>
 
             <select
+              aria-label="Sort order"
               value={sortBy}
               onChange={(event) => {
                 setSortBy(event.target.value as SortOption);
