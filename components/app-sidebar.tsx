@@ -11,8 +11,6 @@ import {
   Gem,
   ChartNoAxesCombined,
   WalletCards,
-  Settings,
-  LockKeyhole,
   Sparkles,
 } from "lucide-react";
 
@@ -57,11 +55,11 @@ const navItems = [
     href: "/accounts",
     icon: WalletCards,
   },
-  {
-    label: "Settings",
-    href: "/settings",
-    icon: Settings,
-  },
+  // {
+  //   label: "Settings",
+  //   href: "/settings",
+  //   icon: Settings,
+  // },
 ];
 
 export default function AppSidebar() {
