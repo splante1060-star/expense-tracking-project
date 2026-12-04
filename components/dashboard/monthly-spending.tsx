@@ -9,6 +9,7 @@ type MonthlySpendingProps = {
   spending: SpendingItem[];
   totalSpent: number;
   monthLabel: string;
+  selectedMonth: string;
 };
 
 const formatCurrency = (value: number) =>
@@ -42,6 +43,7 @@ export default function MonthlySpending({
   spending,
   totalSpent,
   monthLabel,
+  selectedMonth,
 }: MonthlySpendingProps) {
   const donutGradient = spending
     .reduce(
@@ -147,7 +149,7 @@ export default function MonthlySpending({
 
           <div className="mt-auto border-t border-slate-100 pt-4">
             <Link
-              href="/transactions"
+              href={`/transactions?month=${selectedMonth}&type=EXPENSE`}
               className="text-sm font-medium text-(--pocket-purple) transition-opacity hover:opacity-70"
             >
               View all spending →

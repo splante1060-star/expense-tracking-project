@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Check,
   CircleDollarSign,
@@ -108,6 +108,21 @@ export default function TransactionsList({
 }: TransactionsListProps) {
   const router = useRouter();
 
+  const searchParams = useSearchParams();
+
+  const requestedMonth = searchParams.get("month");
+  const requestedType = searchParams.get("type");
+
+  const monthFilter =
+    requestedMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth)
+      ? requestedMonth
+      : "ALL";
+
+  const typeFilter: TypeFilter =
+    requestedType === "INCOME" || requestedType === "EXPENSE"
+      ? requestedType
+      : "ALL";
+
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -119,10 +134,8 @@ export default function TransactionsList({
   const [showDeleteScope, setShowDeleteScope] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [accountFilter, setAccountFilter] = useState("ALL");
-  const [monthFilter, setMonthFilter] = useState("ALL");
   const [recurringFilter, setRecurringFilter] =
     useState<RecurringFilter>("ALL");
   const [sortBy, setSortBy] = useState<SortOption>("NEWEST");
@@ -164,8 +177,12 @@ export default function TransactionsList({
       ),
     );
 
+    if (monthFilter !== "ALL" && !monthValues.includes(monthFilter)) {
+      monthValues.push(monthFilter);
+    }
+
     return monthValues.sort((a, b) => b.localeCompare(a));
-  }, [transactions]);
+  }, [transactions, monthFilter]);
 
   const filteredTransactions = useMemo(() => {
     const normalizedSearch = searchQuery.trim().toLowerCase();
@@ -261,15 +278,38 @@ export default function TransactionsList({
     recurringFilter !== "ALL" ||
     sortBy !== "NEWEST";
 
+  const updateUrlFilters = (
+    updates: Partial<Record<"month" | "type", string>>,
+  ) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    Object.entries(updates).forEach(([key, value]) => {
+      if (!value || value === "ALL") {
+        params.delete(key);
+      } else {
+        params.set(key, value);
+      }
+    });
+
+    const query = params.toString();
+
+    router.replace(query ? `/transactions?${query}` : "/transactions", {
+      scroll: false,
+    });
+  };
+
   const resetFilters = () => {
     setSearchQuery("");
-    setTypeFilter("ALL");
     setCategoryFilter("ALL");
     setAccountFilter("ALL");
-    setMonthFilter("ALL");
     setRecurringFilter("ALL");
     setSortBy("NEWEST");
     setSelectedIds([]);
+
+    updateUrlFilters({
+      month: "ALL",
+      type: "ALL",
+    });
   };
 
   const visibleTransactionIds = filteredTransactions.map(
@@ -430,7 +470,7 @@ Account balances will be updated. This cannot be undone.`;
             <select
               value={typeFilter}
               onChange={(event) => {
-                setTypeFilter(event.target.value as TypeFilter);
+                updateUrlFilters({ type: event.target.value });
               }}
               className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 outline-none focus:border-(--pocket-blue-soft)"
             >
@@ -474,7 +514,7 @@ Account balances will be updated. This cannot be undone.`;
             <select
               value={monthFilter}
               onChange={(event) => {
-                setMonthFilter(event.target.value);
+                updateUrlFilters({ month: event.target.value });
               }}
               className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 outline-none focus:border-(--pocket-blue-soft)"
             >

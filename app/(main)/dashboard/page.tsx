@@ -130,6 +130,7 @@ export default async function DashboardPage({
           spending={details.monthlySpending}
           totalSpent={details.totalSpent}
           monthLabel={monthLabel}
+          selectedMonth={selectedMonthValue}
         />
 
         <UpcomingPayments payments={details.upcomingPayments} />
