@@ -31,10 +31,14 @@ export default async function DashboardPage({
 
   const now = new Date();
 
-  const selectedMonth =
-    month && /^\d{4}-\d{2}$/.test(month)
-      ? new Date(`${month}-01T12:00:00`)
-      : new Date(now.getFullYear(), now.getMonth(), 1);
+  const currentMonth = `${now.getFullYear()}-${String(
+    now.getMonth() + 1,
+  ).padStart(2, "0")}`;
+
+  const selectedMonthValue =
+    month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : currentMonth;
+
+  const selectedMonth = new Date(`${selectedMonthValue}-01T12:00:00`);
 
   const monthLabel = selectedMonth.toLocaleDateString("en-US", {
     month: "long",
@@ -106,7 +110,7 @@ export default async function DashboardPage({
     <div className="space-y-6">
       <DashboardHeader
         firstName={firstName}
-        selectedMonth={selectedMonth}
+        selectedMonth={selectedMonthValue}
         summaryAction={<SummaryLauncher />}
         addTransactionAction={
           <AddTransactionButton accounts={serializedAccounts} />

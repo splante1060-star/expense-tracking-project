@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 
 type DashboardHeaderProps = {
   firstName: string;
-  selectedMonth: Date;
+  selectedMonth: string;
   addTransactionAction: ReactNode;
   summaryAction: ReactNode;
 };
@@ -24,15 +24,21 @@ export default function DashboardHeader({
   const greeting =
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
-  const monthLabel = selectedMonth.toLocaleDateString("en-US", {
+  const [selectedYear, selectedMonthNumber] = selectedMonth
+    .split("-")
+    .map(Number);
+
+  const monthDate = new Date(selectedYear, selectedMonthNumber - 1, 1);
+
+  const monthLabel = monthDate.toLocaleDateString("en-US", {
     month: "long",
     year: "numeric",
   });
 
   const changeMonth = (offset: number) => {
     const nextMonth = new Date(
-      selectedMonth.getFullYear(),
-      selectedMonth.getMonth() + offset,
+      selectedYear,
+      selectedMonthNumber - 1 + offset,
       1,
     );
 
