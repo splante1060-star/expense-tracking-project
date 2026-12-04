@@ -23,6 +23,7 @@ import AddBillForm from "@/components/bills/add-bill-form";
 import FormModal from "../ui/form-modal";
 import { deleteBill, markBillAsPaid } from "@/actions/bill";
 import { categoryIconMap } from "@/lib/category-icons";
+import { getLocalDateKey } from "@/lib/ai/date-utils";
 
 type Account = {
   id: string;
@@ -47,34 +48,21 @@ type BillsPageClientProps = {
   accounts: Account[];
 };
 
-function getBillDueStatus(dueDate: string | Date) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+function getBillDueStatus(
+  dueDate: string | Date,
+  todayKey = getLocalDateKey(new Date()),
+): "overdue" | "today" | "upcoming" {
+  const dueKey = getLocalDateKey(new Date(dueDate));
 
-  const due = new Date(dueDate);
-  due.setHours(0, 0, 0, 0);
-
-  if (due < today) {
-    const daysOverDue = Math.floor(
-      (today.getTime() - due.getTime()) / (1000 * 60 * 60 * 24),
-    );
-    return {
-      status: "overdue" as const,
-      daysOverDue,
-    };
+  if (dueKey < todayKey) {
+    return "overdue";
   }
 
-  if (due.getTime() === today.getTime()) {
-    return {
-      status: "today" as const,
-      daysOverdue: 0,
-    };
+  if (dueKey === todayKey) {
+    return "today";
   }
 
-  return {
-    status: "upcoming" as const,
-    daysOverdue: 0,
-  };
+  return "upcoming";
 }
 
 function formatCurrency(amount: number) {
@@ -205,6 +193,31 @@ export default function BillsPageClient({
     }
   };
 
+  const todayKey = getLocalDateKey(new Date());
+
+  const overdueBills = bills.filter(
+    (bill) => getBillDueStatus(bill.dueDate, todayKey) === "overdue",
+  );
+
+  const upcomingBills = bills.filter(
+    (bill) => getBillDueStatus(bill.dueDate, todayKey) !== "overdue",
+  );
+
+  const billGroups = [
+    {
+      id: "overdue",
+      title: "Overdue Bills",
+      bills: overdueBills,
+      isOverdue: true,
+    },
+    {
+      id: "upcoming",
+      title: "Upcoming Bills",
+      bills: upcomingBills,
+      isOverdue: false,
+    },
+  ].filter((group) => group.bills.length > 0);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -214,7 +227,7 @@ export default function BillsPageClient({
           </h1>
 
           <p className="mt-1 text-sm text-slate-500">
-            Stay ahead of upcoming payments and recurring expenses.
+            Manage overdue bills, upcoming payments, and recurring expenses.
           </p>
         </div>
 
@@ -337,149 +350,175 @@ export default function BillsPageClient({
           </button>
         </div>
       ) : (
-        <div className="overflow-visible rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-100 px-5 py-4">
-            <h2 className="font-semibold text-slate-900">Upcoming Bills</h2>
-          </div>
-
-          <div className="divide-y divide-slate-100">
-            {bills.map((bill) => {
-              const CategoryIcon =
-                categoryIconMap[bill.category] ?? ReceiptText;
-
-              const recurringLabel = bill.isRecurring
-                ? formatInterval(bill.recurringInterval)
-                : null;
-
-              const dueStatus = getBillDueStatus(bill.dueDate);
-
-              return (
-                <div
-                  key={bill.id}
-                  className="relative grid gap-4 px-5 py-4 sm:grid-cols-[minmax(0,1.5fr)_minmax(120px,0.8fr)_130px_110px_24px] sm:items-center"
+        <div className="space-y-6">
+          {billGroups.map((group) => (
+            <section
+              key={group.id}
+              className={`overflow-visible rounded-2xl border bg-white shadow-sm ${
+                group.isOverdue ? "border-red-200" : "border-slate-200"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+                <h2
+                  className={`font-semibold ${
+                    group.isOverdue
+                      ? "text-(--pocket-red-dark)"
+                      : "text-slate-900"
+                  }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--pocket-blue-light) text-(--pocket-blue)">
-                      <CategoryIcon size={18} strokeWidth={1.8} />
-                    </div>
+                  {group.title}
+                </h2>
 
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-slate-900">
-                        {bill.name}
-                      </p>
+                <span className="text-xs font-medium text-slate-500">
+                  {group.bills.length}{" "}
+                  {group.bills.length === 1 ? "bill" : "bills"}
+                  {" · "}
+                  {formatCurrency(
+                    group.bills.reduce((total, bill) => total + bill.amount, 0),
+                  )}
+                </span>
+              </div>
 
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                        <span>{formatCategory(bill.category)}</span>
+              <div className="divide-y divide-slate-100">
+                {group.bills.map((bill) => {
+                  const CategoryIcon =
+                    categoryIconMap[bill.category] ?? ReceiptText;
 
-                        {bill.account && (
+                  const recurringLabel = bill.isRecurring
+                    ? formatInterval(bill.recurringInterval)
+                    : null;
+
+                  const dueStatus = getBillDueStatus(bill.dueDate, todayKey);
+
+                  return (
+                    <div
+                      key={bill.id}
+                      className="relative grid gap-4 px-5 py-4 sm:grid-cols-[minmax(0,1.5fr)_minmax(120px,0.8fr)_130px_110px_24px] sm:items-center"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--pocket-blue-light) text-(--pocket-blue)">
+                          <CategoryIcon size={18} strokeWidth={1.8} />
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-slate-900">
+                            {bill.name}
+                          </p>
+
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                            <span>{formatCategory(bill.category)}</span>
+
+                            {bill.account && (
+                              <>
+                                <span>•</span>
+                                <span>{bill.account.name}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-sm text-slate-600">
+                        <div
+                          className={`flex items-center gap-1.5 text-sm ${
+                            dueStatus === "overdue"
+                              ? "font-medium text-(--pocket-red-dark)"
+                              : dueStatus === "today"
+                                ? "font-medium text-(--pocket-orange)"
+                                : "text-slate-500"
+                          }`}
+                        >
+                          <CalendarDays size={14} />
+
+                          {dueStatus === "overdue" ? (
+                            <span>Overdue · {formatDate(bill.dueDate)}</span>
+                          ) : dueStatus === "today" ? (
+                            <span>Due today</span>
+                          ) : (
+                            <span>{formatDate(bill.dueDate)}</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        {bill.isRecurring && recurringLabel && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">
+                            <Repeat2 size={12} />
+                            {recurringLabel}
+                          </span>
+                        )}
+
+                        {bill.isAutoPay && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700">
+                            <Zap size={12} />
+                            AutoPay
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="text-left font-semibold text-slate-900 sm:text-right">
+                        {formatCurrency(bill.amount)}
+                      </div>
+
+                      <div className="relative justify-self-end">
+                        <button
+                          type="button"
+                          aria-label={`Open menu for ${bill.name}`}
+                          onClick={() =>
+                            setOpenMenu((current) =>
+                              current === bill.id ? null : bill.id,
+                            )
+                          }
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                        >
+                          <MoreVertical size={17} />
+                        </button>
+
+                        {openMenu === bill.id && (
                           <>
-                            <span>•</span>
-                            <span>{bill.account.name}</span>
+                            <button
+                              type="button"
+                              aria-label="Close bill menu"
+                              onClick={() => setOpenMenu(null)}
+                              className="fixed inset-0 z-40 cursor-default"
+                            />
+
+                            <div className="absolute right-0 top-9 z-50 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenPayment(bill)}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-(--pocket-green-dark) transition hover:bg-(--pocket-green-light)"
+                              >
+                                <CheckCircle2 size={14} />
+                                Mark as Paid
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleEdit(bill)}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
+                              >
+                                <Pencil size={14} />
+                                Edit
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(bill)}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 transition hover:bg-red-50"
+                              >
+                                <Trash2 size={14} />
+                                Delete
+                              </button>
+                            </div>
                           </>
                         )}
                       </div>
                     </div>
-                  </div>
-
-                  <div className="text-sm text-slate-600">
-                    <div
-                      className={`flex items-center gap-1.5 text-sm ${
-                        dueStatus.status === "overdue"
-                          ? "font-medium text-(--pocket-orange-dark)"
-                          : dueStatus.status === "today"
-                            ? "font-medium text-(--pocket-orange)"
-                            : "text-slate-500"
-                      }`}
-                    >
-                      <CalendarDays size={14} />
-
-                      {dueStatus.status === "overdue" ? (
-                        <span>Overdue · {formatDate(bill.dueDate)}</span>
-                      ) : dueStatus.status === "today" ? (
-                        <span>Due today</span>
-                      ) : (
-                        <span>{formatDate(bill.dueDate)}</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    {bill.isRecurring && recurringLabel && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">
-                        <Repeat2 size={12} />
-                        {recurringLabel}
-                      </span>
-                    )}
-
-                    {bill.isAutoPay && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700">
-                        <Zap size={12} />
-                        AutoPay
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="text-left font-semibold text-slate-900 sm:text-right">
-                    {formatCurrency(bill.amount)}
-                  </div>
-
-                  <div className="relative justify-self-end">
-                    <button
-                      type="button"
-                      aria-label={`Open menu for ${bill.name}`}
-                      onClick={() =>
-                        setOpenMenu((current) =>
-                          current === bill.id ? null : bill.id,
-                        )
-                      }
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                    >
-                      <MoreVertical size={17} />
-                    </button>
-
-                    {openMenu === bill.id && (
-                      <>
-                        <button
-                          type="button"
-                          aria-label="Close bill menu"
-                          onClick={() => setOpenMenu(null)}
-                          className="fixed inset-0 z-40 cursor-default"
-                        />
-
-                        <div className="absolute right-0 top-9 z-50 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenPayment(bill)}
-                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-(--pocket-green-dark) transition hover:bg-(--pocket-green-light)"
-                          >
-                            <CheckCircle2 size={14} />
-                            Mark as Paid
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleEdit(bill)}
-                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
-                          >
-                            <Pencil size={14} />
-                            Edit
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(bill)}
-                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 transition hover:bg-red-50"
-                          >
-                            <Trash2 size={14} />
-                            Delete
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </div>
