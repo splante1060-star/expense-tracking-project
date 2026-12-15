@@ -2,33 +2,38 @@
 
 ## Building Tools with Generative AI
 
-Pocket AI is the generative AI component being developed for **EGR404: Building Tools with Generative AI**.
+Pocket AI is the EGR404 addition to **Pocket**, an existing personal finance app. Signed-in users can ask questions about their records and review a seven-day Dashboard summary. Pocket calculates the figures. The OpenAI Responses API helps explain them in chat.
 
-The project extends **Pocket**, an existing personal finance web application, with a generative AI layer designed to help users better understand and interact with their own financial information.
+[Final report (DOCX)](final-report.docx) · [Presentation slides (PPTX)](final-presentation.pptx) · [Test results](results.md)
 
-> Pocket existed prior to the EGR404 project. The work documented here represents the new AI-specific development, experimentation, evaluation, and documentation completed for EGR404.
+## Running Pocket AI locally
 
----
+Follow the [root setup guide](../../README.md#local-setup) for Node.js, package installation, PostgreSQL migrations, and startup. Use the same `.env` file at the **repository root** for Pocket and Pocket AI. Replace these placeholders with development credentials.
 
-## Project Overview
+```dotenv
+# Server-side OpenAI access for chat
+OPENAI_API_KEY="sk-..."
 
-Traditional personal finance applications are effective at displaying balances, transactions, bills, and budgets, but users still have to interpret much of that information themselves.
+# Clerk authentication and local sign-in routes
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_..."
+CLERK_SECRET_KEY="sk_test_..."
+NEXT_PUBLIC_CLERK_SIGN_IN_URL="/sign-in"
+NEXT_PUBLIC_CLERK_SIGN_UP_URL="/sign-up"
 
-Pocket AI explores whether generative AI can make structured personal financial data easier to understand through natural-language interaction.
+# PostgreSQL runtime connection and Prisma migrations
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE"
+DIRECT_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE"
+```
 
-Instead of functioning as a general financial chatbot, Pocket AI will use information stored within Pocket to generate responses grounded in the user's actual financial data.
+- **Chat** uses `gpt-4.1-mini`. Supply an OpenAI API key with model access and available API usage funds. A signed-in `POST /api/ai` returns HTTP 503 if the key is missing. Restart the development server after changing `.env`.
+- **Dashboard summary** uses `GET /api/ai/summary`. It reads Pocket data directly and works without an OpenAI key. Both routes require Clerk sign-in and a configured database.
+- **Database setup** uses `DIRECT_URL` for migrations and `DATABASE_URL` at runtime. Point both at the same development database. Inngest is unnecessary for these two routes. Only the separate summary integration script needs `TEST_CLERK_USER_ID`.
 
-Example questions may include:
+Keep `.env` out of Git. Never prefix the OpenAI key, Clerk secret, or database URLs with `NEXT_PUBLIC_`. Use sample records because chat can send recent messages and relevant financial data to OpenAI and incur API charges.
 
-- "Where did most of my money go this month?"
-- "What bills do I have coming up?"
-- "Why is my checking balance lower than last month?"
-- "How much have I spent on dining this month?"
-- "What has changed since I last logged in?"
+### Quick check
 
-The goal is not for the AI model to become the source of financial truth. Pocket's database and application logic remain responsible for financial records and calculations. Generative AI is used to retrieve, interpret, summarize, and explain that information in a more natural way.
-
----
+Sign in, visit the Dashboard, and record a completed expense dated today. Check **View Summary → Activity**, then open **Pocket AI** and ask “What are my most recent transactions?” Compare the answer with your saved record. A working Dashboard summary alone does not verify the OpenAI connection.
 
 ## Project Goals
 
@@ -44,7 +49,7 @@ The primary goals of Pocket AI are to:
 
 ---
 
-## Current Progress — December 2, 2026
+## Implementation and testing milestones
 
 - Weeks 1–2 established the OpenAI connection, refined instructions, and added the authenticated Next.js chat with bounded multi-turn context.
 - Weeks 3–4 added four authenticated, read-only financial tools. Week 4 recorded four local financial-accuracy checks, four two-account isolation checks, a signed-out HTTP 401, and a successful combined spending-and-budget retest.
@@ -65,7 +70,7 @@ Chat → Clerk → OpenAI tool requests → Scoped Prisma reads → Grounded exp
 
 ## Repository Organization
 
-The EGR404 project will remain inside the existing Pocket repository because the AI functionality depends directly on Pocket's application and financial data.
+The EGR404 project lives inside the existing Pocket repository because the AI functionality depends directly on Pocket's application and financial data.
 
 Key AI paths include:
 
@@ -106,7 +111,9 @@ Pocket/
 │       ├── README.md          # EGR404 project overview
 │       ├── architecture.md    # Architecture and design decisions
 │       ├── evaluation.md      # Evaluation methodology
-│       └── results.md         # Testing results and findings
+│       ├── results.md         # Testing results and findings
+│       ├── final-report.docx
+│       └── final-presentation.pptx
 │
 └── README.md                  # Main Pocket documentation
 ```
@@ -127,7 +134,7 @@ Signed-in users can ask about their own Pocket records through five controlled t
 - `get_recent_account_activity` returns a bounded, newest-first list of completed transactions.
 - `get_while_you_were_away_summary` combines seven-day activity totals and a five-transaction preview with bill and budget status.
 
-Account balances and account-name filters are outside the current tool scope.
+The tools cannot retrieve live account balances, filter transactions by account name, or inspect savings goals. Pocket AI can explain website steps, but users make changes in Pocket themselves.
 
 ### While You Were Away
 
@@ -137,47 +144,15 @@ The reporting window uses transaction dates regardless of when the user last sig
 
 ### Conversation History
 
-Successful user/assistant exchanges are saved in PostgreSQL via Prisma. Chat restores up to 100 messages in database sequence order. Up to 10 recent messages go to the model with a new question. **Clear chat** deletes saved messages for the signed-in user after confirmation. History loading prunes messages older than seven days for that user. The retention cutoff uses the server's local clock, and cleanup depends on a history request. OpenAI requests use `store: false`; Pocket's history controls apply to Pocket's own message table.
+Successful user/assistant exchanges are saved in PostgreSQL via Prisma. Chat restores up to 100 messages in database sequence order. The chat sends up to 10 messages to the model, including the new question. **Clear chat** deletes saved messages for the signed-in user after confirmation. History loading prunes messages older than seven days for that user. The retention cutoff uses the server's local clock, and cleanup depends on a history request. OpenAI requests use `store: false`; Pocket's history controls apply to Pocket's own message table.
 
 ---
 
-## Grounding and Financial Accuracy
+## Grounding and evaluation
 
-Financial information presents an important challenge for generative AI because a convincing but incorrect answer could mislead the user.
+Pocket validates tool arguments and scopes financial queries to the signed-in user. The model receives structured results to explain. A response can still misinterpret those results, so the evaluation compared answers with known records and checked how the assistant handled missing data, unsupported requests, and follow-up questions.
 
-For this reason, Pocket will remain the **source of truth**.
-
-The AI should not independently invent:
-
-- Account balances
-- Transactions
-- Bill payments
-- Due dates
-- Budget amounts
-- Spending totals
-- Other financial activity
-
-Where possible, calculations and financial state will be determined by Pocket's existing application logic before information is provided to the AI.
-
-The AI's primary role will be to **interpret and explain**, rather than independently determine financial facts.
-
----
-
-## Evaluation
-
-Pocket AI will be evaluated using a set of financial questions where the correct answer can be verified directly against known Pocket data.
-
-Evaluation may examine:
-
-- **Financial accuracy** — Does the response correctly represent the underlying Pocket data?
-- **Groundedness** — Are claims supported by information actually available in Pocket?
-- **Tool selection** — Does the AI request the appropriate information for the user's question?
-- **Hallucination** — Does the AI invent transactions, balances, bills, or other financial information?
-- **Response usefulness** — Does the generated explanation make the underlying financial information easier to understand?
-
-Testing may compare different prompting, context, or tool-calling approaches as the project develops.
-
----
+The [evaluation methodology](evaluation.md) and [test results](results.md) distinguish manual checks from simulations. Week 6 included a failed chat-history request and retest, history restoration, and examples of revised answers about balances and bill due dates.
 
 ## Technologies and Resources
 
@@ -204,83 +179,24 @@ The EGR404 project uses the **OpenAI Responses API** and applies concepts introd
 
 ### Technical References
 
-The following open-source projects and documentation will be used as technical references while developing Pocket AI:
+The application calls the OpenAI Responses API through the OpenAI SDK. Additional reference material includes the following projects and course resources.
 
-- **OpenAI Cookbook** — Examples and guides for working with the OpenAI API  
+- **OpenAI Cookbook** — Examples and guides for working with the OpenAI API
   https://github.com/openai/openai-cookbook
 
-- **OpenAI Agents SDK for TypeScript** — Reference for tool/function calling, agents, guardrails, sessions, and tracing  
+- **OpenAI Agents SDK for TypeScript** — Reference for tool/function calling, agents, guardrails, sessions, and tracing
   https://github.com/openai/openai-agents-js
 
-- **Vercel AI SDK** — Open-source TypeScript toolkit for building AI applications with Next.js and React  
+- **Vercel AI SDK** — Open-source TypeScript toolkit for building AI applications with Next.js and React
   https://github.com/vercel/ai
 
-- **Vercel AI Chatbot** — Open-source Next.js application demonstrating conversational AI, tool calling, persistence, and AI UI patterns  
+- **Vercel AI Chatbot** — Open-source Next.js application demonstrating conversational AI, tool calling, persistence, and AI UI patterns
   https://github.com/vercel/chatbot
 
 - **EGR404 course materials and laboratory assignments**
 
-These resources will serve as implementation references rather than fixed architectural requirements. Final technology and framework choices will be made as relevant techniques are explored throughout EGR404.
+## Academic project scope
 
----
-
-## Development Milestones
-
-### Phase 1 — Foundation
-
-- Define the Pocket AI architecture.
-- Completed Week 1: demonstrate a local Python request to OpenAI.
-- Completed Week 1: refine Pocket AI instructions using the same fixed test question.
-- Completed Week 2: integrate OpenAI into Pocket's authenticated Next.js backend.
-- Completed Week 2: chat interface, validation, friendly errors, request guard, and bounded multi-turn context.
-
-### Phase 2 — Grounded Pocket Data (Weeks 3–4)
-
-- Completed Week 3: authenticated monthly spending access through one read-only tool.
-- Completed Week 3: grounded local and production conversation tests, validation, and security/failure simulations.
-- Completed Week 4: three additional read-only tools, bounded multi-function calling, local financial accuracy and isolation checks, and repository documentation.
-- Remaining: production isolation, service failure, and timezone verification.
-
-### Phase 3 — Intelligent Summaries (Weeks 5–6)
-
-- Expand supported financial questions.
-- Completed Week 5: welcome-back design, read-only seven-day summary backend, and grounded chat integration with local testing.
-- Completed Week 6: four-tab dashboard modal, session-aware opening and reopening, and contextual handoff to Pocket AI.
-
-### Phase 4 — Evaluation
-
-- Create a controlled evaluation dataset.
-- Test financial accuracy and groundedness.
-- Identify hallucinations and failure cases.
-- Refine prompts, tools, and application behavior. See the [Week 6 evaluation](evaluation.md#week-6--end-to-end-evaluation).
-
-### Phase 5 — Final Project
-
-- Documented the Week 6 architecture and updated both READMEs for Deliverable 5.
-- Recorded the Week 6 test evidence and implementation checkpoints.
-- Complete the project report.
-- Prepare the final EGR404 demonstration and presentation.
-
----
-
-## Development Documentation
-
-The following documentation tracks the current prototype and planned implementation:
-
-- [architecture.md](architecture.md) — system architecture and design decisions
-- [evaluation.md](evaluation.md) — testing and evaluation methodology
-- [results.md](results.md) — experimental results, limitations, and findings
-
-This README will also evolve throughout the semester to reflect the final implementation rather than only the original project plan.
-
----
-
-## Academic Project Scope
-
-Pocket is an ongoing personal software project and was not created specifically for EGR404.
-
-The EGR404 contribution begins with the design and development of **Pocket AI**. AI-specific source code, Git commits, documentation, testing, and evaluation will be clearly identified so that the work completed for the course can be distinguished from Pocket's pre-existing functionality.
-
-Pocket itself will continue to develop alongside the course project, while this documentation will specifically track the generative AI work completed for EGR404.
+Pocket predates EGR404. The course contribution covers the assistant, read-only financial tools, Dashboard summary, chat history, and their evaluation. The [architecture guide](architecture.md) documents the implementation and data flow.
 
 AI-specific commits use a scope such as `feat(ai):`, `fix(ai):`, `docs(ai):`, or `test(ai):` to make the EGR404 contribution easy to identify. This work is separate from ELE469 Pocket Cloud.
