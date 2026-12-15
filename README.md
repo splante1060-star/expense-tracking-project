@@ -4,11 +4,50 @@
 
 Pocket is a personal finance web application designed to make everyday money management simple, organized, and easy to understand.
 
-The application brings accounts, transactions, recurring activity, bills, budgets, savings goals, and financial insights together in one place. Pocket is being actively developed with a focus on creating a clean user experience while building reliable financial workflows behind the scenes.
+**EGR 404 submission** · [Final report (DOCX)](docs/egr404/final-report.docx) · [Presentation slides (PPTX)](docs/egr404/final-presentation.pptx) · [Evaluation results](docs/egr404/results.md)
+
+## Local setup
+
+Use Node.js 24 with npm, an empty development PostgreSQL database, and a Clerk development application. Pocket AI chat also needs an OpenAI API key with access to `gpt-4.1-mini`. Use sample financial records for testing. Chat can send relevant records to OpenAI and incur API charges.
+
+1. From the repository root, create a local `.env` file. Replace the placeholders with your own credentials. Keep this file out of Git.
+
+   ```dotenv
+   DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE"
+   DIRECT_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE"
+   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_..."
+   CLERK_SECRET_KEY="sk_test_..."
+   NEXT_PUBLIC_CLERK_SIGN_IN_URL="/sign-in"
+   NEXT_PUBLIC_CLERK_SIGN_UP_URL="/sign-up"
+   OPENAI_API_KEY="sk-..."
+   INNGEST_DEV=1
+   ```
+
+   Both URLs must point to the same development database. Prisma uses `DIRECT_URL` for migrations. The app uses `DATABASE_URL`, which can be pooled.
+
+2. Install the locked dependencies, apply the included migrations, and start Next.js. The install script generates the Prisma client.
+
+   ```sh
+   npm ci
+   npx prisma migrate deploy
+   npm run dev
+   ```
+
+3. Open [Pocket](http://localhost:3000), sign up, and visit the Dashboard. Create an account in Pocket and record a sample expense dated today. Open **View Summary** and check **Activity**. In Pocket AI, ask “What are my recent transactions?” and compare the answer with the saved expense.
+
+To test scheduled jobs, run the Inngest development server in a second terminal with `npx inngest-cli@latest dev -u http://localhost:3000/api/inngest`.
+
+### Verification
+
+Stop the development server before running the production build.
+
+```sh
+npm run lint
+npx tsc --noEmit
+npm run build
+```
 
 ## Features
-
-Pocket currently includes or is actively developing:
 
 - Account management for checking, savings, and credit accounts
 - Income and expense transaction tracking
@@ -20,8 +59,6 @@ Pocket currently includes or is actively developing:
 - Budgets and spending tracking
 - Savings goals
 - Financial reports and dashboard insights
-
-Additional features and improvements continue to be added as Pocket develops.
 
 ## Tech Stack
 
@@ -69,9 +106,3 @@ Clerk authenticates each request. The server maps the Clerk identity to Pocket's
 Pocket saves successful chat exchanges and restores up to 100 messages in sequence order. **Clear chat** asks for confirmation and deletes the signed-in user's saved chat. Loading chat history deletes that user's saved messages older than seven days. Cleanup runs on access, so older messages can remain in the database until history is loaded. The model receives up to 10 recent messages for context.
 
 See the [EGR404 project documentation](docs/egr404/README.md) for the implementation, evaluation, and limitations.
-
-## Project Status
-
-Pocket is currently under active development.
-
-Features, architecture, and documentation will continue to evolve as the application grows.
