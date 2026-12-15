@@ -1,4 +1,3 @@
-import { Sparkles } from "lucide-react";
 import ChatInterface from "@/components/ai/chat-interface";
 
 export default function AIPage() {

@@ -95,7 +95,7 @@ export default function SummaryLauncher() {
       // continue safely if browser storage is unavailable.
     }
 
-    void fetchSummary(true);
+    queueMicrotask(() => void fetchSummary(true));
   }, [isLoaded, isSignedIn, session?.id, fetchSummary]);
 
   function closeSummary() {
@@ -139,8 +139,8 @@ export default function SummaryLauncher() {
         {status === "error" && (
           <div className="space-y-3 py-5">
             <p className="text-sm text-(--pocket-blue-dark)">
-              Sorry, we couldn't load your financial snapshot. Your dashboard is
-              still available.
+              Sorry, we couldn&apos;t load your financial snapshot. Your
+              dashboard is still available.
             </p>
 
             <button

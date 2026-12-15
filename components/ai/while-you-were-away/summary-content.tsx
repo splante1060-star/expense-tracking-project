@@ -76,7 +76,7 @@ export default function SummaryContent({
     <div className="space-y-5">
       <div className="space-y-1">
         <p className="text-sm font-medium text-(--pocket-blue-dark)">
-          Welcome back! Here's your latest financial snapshot.
+          Welcome back! Here&apos;s your latest financial snapshot.
         </p>
 
         <p className="text-xs text-(--pocket-blue-medium)">

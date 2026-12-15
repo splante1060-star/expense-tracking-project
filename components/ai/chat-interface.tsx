@@ -364,7 +364,7 @@ export default function ChatInterface() {
                 </div>
 
                 <h2 className="text-lg font-semibold text-(--pocket-blue-dark)">
-                  Let's explore your summary
+                  Let&apos;s explore your summary
                 </h2>
 
                 <p className="max-w-md text-sm text-(--pocket-blue-medium)">
