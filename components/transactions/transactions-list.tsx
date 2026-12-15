@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Check,
@@ -261,13 +261,16 @@ export default function TransactionsList({
     sortBy,
   ]);
 
-  useEffect(() => {
+  if (selectedIds.length > 0) {
     const visibleIds = new Set(
       filteredTransactions.map((transaction) => transaction.id),
     );
 
-    setSelectedIds((current) => current.filter((id) => visibleIds.has(id)));
-  }, [filteredTransactions]);
+    const visibleSelection = selectedIds.filter((id) => visibleIds.has(id));
+    if (visibleSelection.length !== selectedIds.length) {
+      setSelectedIds(visibleSelection);
+    }
+  }
 
   const hasActiveFilters =
     searchQuery.trim() !== "" ||

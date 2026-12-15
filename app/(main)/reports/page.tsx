@@ -43,8 +43,6 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const previousMonthStart = new Date(year, month - 2, 1);
   const previousMonthEnd = monthStart;
 
-  const trendStart = new Date(year, month - 6, 1);
-
   const [
     transactions,
     previousTransactions,

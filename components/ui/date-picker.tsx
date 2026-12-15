@@ -118,6 +118,34 @@ export default function DatePicker({
     };
   }, [isOpen]);
 
+  const updateCalendarPosition = () => {
+    if (!containerRef.current) return;
+
+    const rect = containerRef.current.getBoundingClientRect();
+
+    const calendarWidth = 288;
+    const calendarHeight = 360;
+    const gap = 8;
+
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    const openUpward = spaceBelow < calendarHeight && spaceAbove > spaceBelow;
+
+    let left = rect.left;
+
+    if (left + calendarWidth > window.innerWidth - 16) {
+      left = window.innerWidth - calendarWidth - 16;
+    }
+
+    left = Math.max(16, left);
+
+    setCalendarPosition({
+      top: openUpward ? rect.top - calendarHeight - gap : rect.bottom + gap,
+      left,
+    });
+  };
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -165,34 +193,6 @@ export default function DatePicker({
 
   const selectToday = () => {
     selectDate(new Date());
-  };
-
-  const updateCalendarPosition = () => {
-    if (!containerRef.current) return;
-
-    const rect = containerRef.current.getBoundingClientRect();
-
-    const calendarWidth = 288;
-    const calendarHeight = 360;
-    const gap = 8;
-
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-
-    const openUpward = spaceBelow < calendarHeight && spaceAbove > spaceBelow;
-
-    let left = rect.left;
-
-    if (left + calendarWidth > window.innerWidth - 16) {
-      left = window.innerWidth - calendarWidth - 16;
-    }
-
-    left = Math.max(16, left);
-
-    setCalendarPosition({
-      top: openUpward ? rect.top - calendarHeight - gap : rect.bottom + gap,
-      left,
-    });
   };
 
   const toggleCalendar = () => {

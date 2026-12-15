@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CalendarDays, CircleAlert, X } from "lucide-react";
 import DatePicker from "@/components/ui/date-picker";
 
@@ -15,8 +15,13 @@ type BillPaymentConfirmationProps = {
   onClose: () => void;
 };
 
-export default function BillPaymentConfirmation({
-  isOpen,
+export default function BillPaymentConfirmation(props: BillPaymentConfirmationProps) {
+  if (!props.isOpen) return null;
+
+  return <PaymentForm key={new Date(props.dueDate).getTime()} {...props} />;
+}
+
+function PaymentForm({
   billName,
   amount,
   dueDate,
@@ -25,23 +30,14 @@ export default function BillPaymentConfirmation({
   onConfirm,
   onClose,
 }: BillPaymentConfirmationProps) {
-  const [paymentDate, setPaymentDate] = useState("");
+  const [paymentDate, setPaymentDate] = useState(() => {
+    const date = new Date(dueDate);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
 
-  useEffect(() => {
-    if (isOpen) {
-      const date = new Date(dueDate);
-
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, "0");
-      const day = String(date.getDate()).padStart(2, "0");
-
-      setPaymentDate(`${year}-${month}-${day}`);
-    }
-  }, [isOpen, dueDate]);
-
-  if (!isOpen) {
-    return null;
-  }
+    return `${year}-${month}-${day}`;
+  });
 
   const formattedAmount = amount.toLocaleString("en-US", {
     style: "currency",

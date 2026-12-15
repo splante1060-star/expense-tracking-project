@@ -8,16 +8,12 @@ import { getBudgetMetrics, formatBudgetPercent } from "@/lib/budget-utils";
 import { budgetStatusStyles } from "@/lib/budget-styles";
 import {
   Activity,
-  ArrowDown,
-  ArrowUp,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
   CreditCard,
-  Download,
   PiggyBank,
-  TrendingUp,
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
@@ -927,8 +923,6 @@ function SummaryCard({
   tone: "income" | "spending" | "cash" | "average";
   comparisonLabel: string;
 }) {
-  const positive = change >= 0;
-
   const toneClasses = {
     income: "bg-(--pocket-green-light) text-(--pocket-green-dark)",
     spending: "bg-(--pocket-red-light) text-(--pocket-red-dark)",
